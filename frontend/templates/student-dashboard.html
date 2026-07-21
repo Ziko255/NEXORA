@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Tableau de bord — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- Student Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge" id="categoryBadgeSidebar" style="background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.4);color:#6ee7b7;">
+        <i class="bi bi-person-badge-fill me-1"></i>Étudiant
+      </div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Espace Étudiant</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Mon espace</li>
+      <li class="nav-item"><a href="student-dashboard.html" class="nav-link active"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="student-subjects.html"  class="nav-link"><i class="bi bi-book"></i> Mes Matières</a></li>
+      <li class="nav-item"><a href="student-schedule.html"  class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="student-profile.html"   class="nav-link"><i class="bi bi-person-circle"></i> Mon profil</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="studentLogout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">Tableau de bord</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <span class="text-muted-sm d-none d-sm-inline" id="todayDate"></span>
+        <div class="user-badge">
+          <div class="user-avatar"><i class="bi bi-mortarboard-fill" style="color:var(--primary)"></i></div>
+          <span class="d-none d-md-inline" id="userNameDisplay"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Vacation Banner -->
+      <div id="vacationBanner" class="alert alert-warning align-items-center gap-2 mb-3" style="display:none;border-radius:12px;">
+        <i class="bi bi-umbrella-fill fs-5"></i>
+        <div id="vacationBannerText"></div>
+      </div>
+
+      <!-- Welcome banner -->
+      <div class="welcome-banner mb-4">
+        <div class="welcome-name" id="welcomeName">Bonjour !</div>
+        <div class="welcome-sub" id="welcomeSub">Voici votre suivi de présences</div>
+        <div class="welcome-category" id="welcomeCategory"></div>
+      </div>
+
+      <!-- Stat cards — session-based counts -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-calendar3"></i></div>
+            <div><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total séances</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div><div class="stat-value" id="statPresent">—</div><div class="stat-label">Présences</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+            <div><div class="stat-value" id="statAbsent">—</div><div class="stat-label">Absences</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div>
+            <div><div class="stat-value" id="statRetard">—</div><div class="stat-label">Retards</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rate progress bar -->
+      <div class="card mb-4">
+        <div class="card-body py-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span style="font-size:.85rem;font-weight:600;">Taux de présence global</span>
+            <span id="rateLabel" style="font-size:1rem;font-weight:700;color:#1d4ed8;">—%</span>
+          </div>
+          <div style="height:10px;background:#e2e8f0;border-radius:5px;">
+            <div id="rateBar" style="height:100%;width:0%;background:#1d4ed8;border-radius:5px;transition:width .6s;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current session + Today's sessions -->
+      <div class="row g-3 mb-4">
+        <!-- Current active session -->
+        <div class="col-12 col-md-6">
+          <div class="card h-100">
+            <div class="card-header">
+              <span class="card-title"><i class="bi bi-broadcast me-2 text-danger"></i>Séance en cours</span>
+            </div>
+            <div class="card-body" id="currentSessionBody">
+              <div class="empty-state py-2"><i class="bi bi-moon"></i><p style="margin:0;">Aucune séance active</p></div>
+            </div>
+          </div>
+        </div>
+        <!-- Today's sessions -->
+        <div class="col-12 col-md-6">
+          <div class="card h-100">
+            <div class="card-header">
+              <span class="card-title"><i class="bi bi-calendar-day me-2 text-primary"></i>Séances du jour</span>
+            </div>
+            <div class="card-body p-0" id="todaySessionsBody">
+              <div class="empty-state py-2"><i class="bi bi-calendar-x"></i><p style="margin:0;">Aucune séance aujourd'hui</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-session attendance history -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="bi bi-clock-history me-2 text-primary"></i>Historique par séance</span>
+          <span class="text-muted-sm" id="myRecordCount"></span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Matière</th>
+                  <th>Horaire</th>
+                  <th>Statut</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="sessionTable">
+                <tr><td colspan="5"><div class="empty-state"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Justification Modal -->
+<div class="modal fade" id="justifyModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i>Justifier une absence</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="justifyAttId" />
+        <div class="mb-3">
+          <label class="form-label" style="font-size:.85rem;font-weight:600;">Session</label>
+          <div id="justifySessionInfo" class="text-muted-sm p-2 rounded" style="background:#f8fafc;font-size:.82rem;"></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" style="font-size:.85rem;font-weight:600;">Motif <span class="text-danger">*</span></label>
+          <textarea id="justifyReason" class="form-control form-control-sm" rows="3" placeholder="Expliquez la raison de votre absence..."></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label" style="font-size:.85rem;font-weight:600;">Justificatif <span class="text-muted-sm">(optionnel)</span></label>
+          <input type="file" id="justifyFile" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="previewJustifyFile(this)" />
+          <div class="text-muted-sm" style="font-size:.75rem;margin-top:.3rem;">PDF ou image • max 10 Mo</div>
+        </div>
+        <div id="justifyFilePreview" style="display:none;" class="mb-2"></div>
+        <div id="justifyFileError" class="text-danger" style="font-size:.8rem;display:none;"></div>
+        <div id="justifySuccessMsg" class="alert alert-success py-2" style="display:none;font-size:.85rem;">
+          <i class="bi bi-check-circle me-1"></i>Justification envoyée avec succès !
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-sm btn-primary" id="justifySubmitBtn" onclick="submitJustification()">
+          <i class="bi bi-send me-1"></i>Envoyer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireStudentAuth();
+
+  const studentId       = parseInt(sessionStorage.getItem('student_id'));
+  const studentName     = sessionStorage.getItem('student_name') || 'Étudiant';
+  const studentCategory = sessionStorage.getItem('student_category') || '';
+  let   studentClassId  = parseInt(sessionStorage.getItem('student_class_id')) || 0;
+
+  document.getElementById('userNameDisplay').textContent = studentName;
+  document.getElementById('welcomeName').textContent     = `Bonjour, ${studentName} !`;
+  document.getElementById('welcomeSub').textContent      = `Filière ${studentCategory} — Suivi de vos présences`;
+  document.getElementById('welcomeCategory').textContent = studentCategory;
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long', day: 'numeric', month: 'long'
+  });
+
+  const justifyModal = new bootstrap.Modal(document.getElementById('justifyModal'));
+
+  /* ── helpers ── */
+  function fmtDate(d) {
+    if (!d) return '—';
+    const [y, m, day] = d.split('-');
+    return `${day}/${m}/${y}`;
+  }
+  function fmtTime(t) {
+    return t ? t.slice(0, 5) : '—';
+  }
+
+  function sessionStatusBadgeLocal(st) {
+    switch ((st || '').toLowerCase()) {
+      case 'active':    return `<span style="background:#fef9c3;color:#854d0e;padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-broadcast me-1"></i>En cours</span>`;
+      case 'closed':    return `<span style="background:#f1f5f9;color:#64748b;padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-lock-fill me-1"></i>Terminée</span>`;
+      default:          return `<span style="background:#e0f2fe;color:#0369a1;padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-clock me-1"></i>Planifiée</span>`;
+    }
+  }
+
+  function attBadge(st) {
+    switch ((st || '').toLowerCase()) {
+      case 'present': return `<span style="background:#f0fdf4;color:#16a34a;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Présent</span>`;
+      case 'retard':
+      case 'late':    return `<span style="background:#fffbeb;color:#d97706;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-clock-fill me-1"></i>Retard</span>`;
+      default:        return `<span style="background:#fef2f2;color:#dc2626;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-x-circle-fill me-1"></i>Absent</span>`;
+    }
+  }
+
+  /* ── Load session-based stats ── */
+  async function loadStats() {
+    const data = await apiFetch(`/students/${studentId}/session-stats`);
+    if (!data) return;
+
+    const s = data.stats;
+    document.getElementById('statTotal').textContent   = s.total;
+    document.getElementById('statPresent').textContent = s.present + s.late; // retard = present
+    document.getElementById('statAbsent').textContent  = s.absent;
+    document.getElementById('statRetard').textContent  = s.late;
+
+    const rate = s.rate;
+    const color = rate >= 80 ? '#16a34a' : rate >= 60 ? '#d97706' : '#dc2626';
+    document.getElementById('rateLabel').textContent    = `${rate}%`;
+    document.getElementById('rateLabel').style.color    = color;
+    document.getElementById('rateBar').style.width      = `${rate}%`;
+    document.getElementById('rateBar').style.background = color;
+
+    renderSessionTable(data.sessions);
+  }
+
+  /* ── Per-session table ── */
+  function renderSessionTable(sessions) {
+    document.getElementById('myRecordCount').textContent = `${sessions.length} séance(s)`;
+    const tbody = document.getElementById('sessionTable');
+    if (!sessions.length) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><i class="bi bi-calendar-x"></i><p>Aucune séance passée</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = sessions.map(s => {
+      const st = (s.status || '').toLowerCase();
+      const isAbsentOrLate = st === 'absent' || st === 'retard' || st === 'late';
+      let actionBtn = '';
+      if (isAbsentOrLate && !s.justification_id) {
+        if (s.att_id) {
+          const safeSub = (s.subject_name || '').replace(/'/g, "\\'");
+          actionBtn = `<button class="btn btn-sm btn-outline-warning" onclick="openJustify(${s.att_id},'${s.date}','${safeSub}','${fmtTime(s.start_time)}-${fmtTime(s.end_time)}')"><i class="bi bi-file-earmark-text me-1"></i>Justifier</button>`;
+        }
+      } else if (s.justification_id) {
+        const js = s.justification_status || 'pending';
+        const jColor = js === 'approved' ? '#16a34a' : js === 'rejected' ? '#dc2626' : '#d97706';
+        const jLabel = js === 'approved' ? 'Justif. acceptée' : js === 'rejected' ? 'Justif. refusée' : 'En attente';
+        actionBtn = `<span style="font-size:.72rem;color:${jColor};font-weight:600;">${jLabel}</span>`;
+      }
+
+      return `<tr>
+        <td class="text-muted-sm">${fmtDate(s.date)}</td>
+        <td style="font-size:.84rem;">${s.subject_name}</td>
+        <td class="text-muted-sm">${fmtTime(s.start_time)} – ${fmtTime(s.end_time)}</td>
+        <td>${attBadge(s.status)}</td>
+        <td>${actionBtn}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  /* ── Current active session ── */
+  async function loadCurrentSession() {
+    if (!studentClassId) return;
+    const data = await apiFetch(`/sessions/instances/current?class_id=${studentClassId}`);
+    const box = document.getElementById('currentSessionBody');
+    if (!data?.session) {
+      box.innerHTML = `<div class="empty-state py-2"><i class="bi bi-moon"></i><p style="margin:0;">Aucune séance active</p></div>`;
+      return;
+    }
+    const s = data.session;
+    box.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:.5rem;">
+        <div style="font-size:1rem;font-weight:700;">${s.subject_name || '—'}</div>
+        <div class="text-muted-sm">${s.professor_name || ''}</div>
+        <div class="d-flex align-items-center gap-2 mt-1">
+          <span style="background:#dcfce7;color:#15803d;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-broadcast me-1"></i>En cours</span>
+          <span class="text-muted-sm" style="font-size:.75rem;">${fmtTime(s.start_time)} – ${fmtTime(s.end_time)}</span>
+        </div>
+        <div class="text-muted-sm" style="font-size:.75rem;">Salle : ${s.room || '—'}</div>
+      </div>`;
+  }
+
+  /* ── Today's sessions ── */
+  async function loadTodaySessions() {
+    if (!studentClassId) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const data  = await apiFetch(`/sessions/instances?class_id=${studentClassId}&date_from=${today}&date_to=${today}`);
+    const box   = document.getElementById('todaySessionsBody');
+    const sessions = data?.sessions || [];
+    if (!sessions.length) {
+      box.innerHTML = `<div class="empty-state py-2"><i class="bi bi-calendar-x"></i><p style="margin:0;">Aucune séance aujourd'hui</p></div>`;
+      return;
+    }
+    box.innerHTML = `<ul class="list-group list-group-flush">` +
+      sessions.map(s => {
+        const st = s.status || 'scheduled';
+        return `<li class="list-group-item px-3 py-2">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div style="font-size:.84rem;font-weight:600;">${s.subject_name || '—'}</div>
+              <div class="text-muted-sm" style="font-size:.75rem;">${fmtTime(s.start_time)} – ${fmtTime(s.end_time)}</div>
+            </div>
+            ${sessionStatusBadgeLocal(st)}
+          </div>
+        </li>`;
+      }).join('') + `</ul>`;
+  }
+
+  /* ── Justification ── */
+  function openJustify(attId, date, subject, timeRange) {
+    document.getElementById('justifyAttId').value = attId;
+    document.getElementById('justifySessionInfo').textContent = `${subject} — ${fmtDate(date)} ${timeRange}`;
+    document.getElementById('justifyReason').value = '';
+    document.getElementById('justifyFile').value   = '';
+    document.getElementById('justifyFilePreview').style.display = 'none';
+    document.getElementById('justifyFilePreview').innerHTML     = '';
+    document.getElementById('justifyFileError').style.display   = 'none';
+    document.getElementById('justifySuccessMsg').style.display  = 'none';
+    document.getElementById('justifySubmitBtn').style.display   = '';
+    justifyModal.show();
+  }
+
+  function previewJustifyFile(input) {
+    const errEl  = document.getElementById('justifyFileError');
+    const preEl  = document.getElementById('justifyFilePreview');
+    errEl.style.display = 'none';
+    preEl.style.display = 'none';
+    preEl.innerHTML = '';
+    if (!input.files.length) return;
+    const file = input.files[0];
+    const allowedExt = ['pdf','jpg','jpeg','png','webp'];
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!allowedExt.includes(ext)) {
+      errEl.textContent = 'Format non autorisé. Utilisez PDF, JPG, PNG ou WEBP.';
+      errEl.style.display = '';
+      input.value = '';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      errEl.textContent = 'Fichier trop volumineux (max 10 Mo).';
+      errEl.style.display = '';
+      input.value = '';
+      return;
+    }
+    if (['jpg','jpeg','png','webp'].includes(ext)) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        preEl.innerHTML = `<img src="${e.target.result}" style="max-height:140px;max-width:100%;border-radius:6px;border:1px solid #e2e8f0;" />`;
+        preEl.style.display = '';
+      };
+      reader.readAsDataURL(file);
+    } else {
+      preEl.innerHTML = `<span class="text-muted-sm"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>${file.name}</span>`;
+      preEl.style.display = '';
+    }
+  }
+
+  async function submitJustification() {
+    const attId  = document.getElementById('justifyAttId').value;
+    const reason = document.getElementById('justifyReason').value.trim();
+    const errEl  = document.getElementById('justifyFileError');
+    errEl.style.display = 'none';
+    if (!reason) {
+      errEl.textContent = 'Veuillez saisir un motif.';
+      errEl.style.display = '';
+      return;
+    }
+
+    const btn = document.getElementById('justifySubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Envoi...';
+
+    const fd = new FormData();
+    fd.append('student_id',    studentId);
+    fd.append('attendance_id', attId);
+    fd.append('reason',        reason);
+    const file = document.getElementById('justifyFile').files[0];
+    if (file) fd.append('file', file);
+
+    const result = await apiFetch('/justifications', { method: 'POST', body: fd });
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send me-1"></i>Envoyer';
+
+    if (result?.justification) {
+      document.getElementById('justifySuccessMsg').style.display = '';
+      btn.style.display = 'none';
+      setTimeout(() => { justifyModal.hide(); loadStats(); }, 1200);
+    } else {
+      errEl.textContent = result?.detail || 'Erreur lors de l\'envoi.';
+      errEl.style.display = '';
+    }
+  }
+
+  /* ── Init ── */
+  async function init() {
+    /* Resolve class_id from API if not in sessionStorage (e.g. already-logged-in session) */
+    if (!studentClassId) {
+      const sumData = await apiFetch(`/students/${studentId}/summary`);
+      studentClassId = sumData?.student?.class_id || 0;
+      if (studentClassId) sessionStorage.setItem('student_class_id', studentClassId);
+    }
+    await loadStats();
+    await loadCurrentSession();
+    await loadTodaySessions();
+  }
+
+  async function checkVacation() {
+    const data = await apiFetch('/vacations/current');
+    const vac  = data?.vacation;
+    const banner = document.getElementById('vacationBanner');
+    if (vac) {
+      document.getElementById('vacationBannerText').innerHTML =
+        `<strong>Semaine de vacances :</strong> ${vac.title} (${vac.start_date} → ${vac.end_date}) — aucune séance de cours cette semaine.`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  init();
+  checkVacation();
+
+  /* Refresh stats every 30s, current/today sessions every 30s */
+  setInterval(loadStats,          30000);
+  setInterval(loadCurrentSession, 30000);
+  setInterval(loadTodaySessions,  30000);
+</script>
+</body>
+</html>

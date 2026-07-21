@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mes Matières — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge" id="categoryBadgeSidebar" style="background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.4);color:#6ee7b7;">
+        <i class="bi bi-person-badge-fill me-1"></i>Étudiant
+      </div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Espace Étudiant</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Mon espace</li>
+      <li class="nav-item"><a href="student-dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="student-subjects.html"  class="nav-link active"><i class="bi bi-book"></i> Mes Matières</a></li>
+      <li class="nav-item"><a href="student-schedule.html"  class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="student-profile.html"   class="nav-link"><i class="bi bi-person-circle"></i> Mon profil</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="studentLogout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">Mes Matières</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <span class="text-muted-sm d-none d-sm-inline" id="studentName"></span>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Summary stats -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-book-fill"></i></div>
+            <div><div class="stat-value" id="statSubjects">—</div><div class="stat-label">Matières</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div><div class="stat-value" id="statPresent">—</div><div class="stat-label">Présences</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div>
+            <div><div class="stat-value" id="statLate">—</div><div class="stat-label">Retards</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+            <div><div class="stat-value" id="statAbsent">—</div><div class="stat-label">Absences</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject cards -->
+      <div id="subjectCards">
+        <div class="empty-state mt-4"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div>
+      </div>
+
+      <!-- All Sessions section (week filter + subject filter) -->
+      <div id="allSessionsSection" style="display:none;" class="mt-4">
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span class="card-title"><i class="bi bi-list-check me-2 text-primary"></i>Toutes mes séances</span>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+              <!-- Week navigation -->
+              <div class="d-flex align-items-center gap-1">
+                <button class="btn btn-sm btn-outline-secondary" onclick="changeWeek(-1)"><i class="bi bi-chevron-left"></i></button>
+                <span id="weekLabel" style="font-size:.8rem;font-weight:600;min-width:160px;text-align:center;">—</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="changeWeek(1)"><i class="bi bi-chevron-right"></i></button>
+              </div>
+              <button class="btn btn-sm btn-outline-primary" onclick="goCurrentWeek()"><i class="bi bi-calendar-check me-1"></i>Cette semaine</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="showAllSessions()"><i class="bi bi-list me-1"></i>Tout voir</button>
+              <!-- Subject filter -->
+              <select id="subjectFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderAllSessions()">
+                <option value="">Toutes les matières</option>
+              </select>
+              <!-- Status filter -->
+              <select id="statusFilter2" class="form-select form-select-sm" style="width:auto;" onchange="renderAllSessions()">
+                <option value="">Tous les statuts</option>
+                <option value="present">Présents</option>
+                <option value="retard">Retards</option>
+                <option value="absent">Absences</option>
+              </select>
+              <span class="text-muted-sm" id="sessionsCount">—</span>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-wrapper">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Horaire</th>
+                    <th>Matière</th>
+                    <th>Statut</th>
+                    <th>Justification</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="allSessionsTable">
+                  <tr><td colspan="6"><div class="empty-state"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fallback catalog (when no session data) -->
+      <div id="catalogSection" style="display:none;">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <span class="text-muted-sm"><i class="bi bi-info-circle me-1"></i>Aucune session enregistrée — programme de votre classe</span>
+          <span class="badge bg-secondary-subtle text-secondary" id="catalogClassLabel"></span>
+        </div>
+        <div id="catalogCards">
+          <div class="empty-state"><i class="bi bi-hourglass-split"></i><p>Chargement du programme...</p></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Justification Modal -->
+<div class="modal fade" id="justModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Soumettre une justification</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3 p-3" style="background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+          <div class="d-flex gap-4 flex-wrap">
+            <div>
+              <div class="text-muted-sm" style="font-size:.72rem;margin-bottom:2px;">DATE</div>
+              <div style="font-size:.9rem;font-weight:600;" id="justDate">—</div>
+            </div>
+            <div>
+              <div class="text-muted-sm" style="font-size:.72rem;margin-bottom:2px;">MATIÈRE</div>
+              <div style="font-size:.9rem;font-weight:600;" id="justSubject">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Motif de justification <span class="text-danger">*</span></label>
+          <textarea id="justReason" class="form-control" rows="3"
+            placeholder="Expliquez la raison de votre absence…"></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Pièce justificative <span class="text-muted-sm">(optionnel)</span></label>
+          <input type="file" id="justFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="previewJustFile(this)" />
+          <small class="text-muted-sm">Certificat médical, justificatif administratif — PDF ou image • max 10 Mo</small>
+        </div>
+        <div id="justFilePreview" style="display:none;" class="mb-2"></div>
+        <div id="justError"   class="result-box error   mt-2" style="display:none;"></div>
+        <div id="justSuccess" class="result-box success mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-primary btn-sm" id="justSubmitBtn" onclick="submitJustification()">
+          <i class="bi bi-send me-1"></i> Envoyer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireStudentAuth();
+
+  const studentId       = parseInt(sessionStorage.getItem('student_id'));
+  const studentName_    = sessionStorage.getItem('student_name') || 'Étudiant';
+  const studentCategory = sessionStorage.getItem('student_category') || '';
+  document.getElementById('studentName').textContent = studentName_;
+
+  let allSessionsData = [];  // all sessions from session-stats
+  let weekOffset_     = 0;
+  let showAllMode_    = false;
+  let pendingAttId    = null;
+
+  /* ── Helpers ── */
+  function fmtDate(d) { if(!d) return '—'; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
+  function fmtTime(t) { return t ? t.slice(0,5) : '—'; }
+
+  function getWeekRange_(offset) {
+    const today = new Date(); const mon = new Date(today);
+    mon.setDate(today.getDate() - ((today.getDay()+6)%7) + offset*7);
+    const fri = new Date(mon); fri.setDate(mon.getDate()+4);
+    return { start: mon.toISOString().slice(0,10), end: fri.toISOString().slice(0,10) };
+  }
+  function fmtWeekLabel_(offset) {
+    const {start,end} = getWeekRange_(offset);
+    const fmt = d => new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    return `${fmt(start)} – ${fmt(end)}`;
+  }
+  function changeWeek(delta) { showAllMode_=false; weekOffset_+=delta; renderAllSessions(); }
+  function goCurrentWeek()   { showAllMode_=false; weekOffset_=0; renderAllSessions(); }
+  function showAllSessions() { showAllMode_=true; renderAllSessions(); }
+
+  const justBadge_ = s => {
+    if (!s)             return '';
+    if (s==='pending')  return `<span style="background:#fef9c3;color:#a16207;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;"><i class="bi bi-hourglass me-1"></i>En attente</span>`;
+    if (s==='approved') return `<span style="background:#f0fdf4;color:#16a34a;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Approuvée</span>`;
+    if (s==='rejected') return `<span style="background:#fef2f2;color:#dc2626;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;"><i class="bi bi-x-circle-fill me-1"></i>Refusée</span>`;
+    return '';
+  };
+
+  function attBadge_(st) {
+    switch((st||'').toLowerCase()) {
+      case 'present': return `<span style="background:#f0fdf4;color:#16a34a;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Présent</span>`;
+      case 'retard':
+      case 'late':    return `<span style="background:#fffbeb;color:#d97706;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-clock-fill me-1"></i>Retard</span>`;
+      default:        return `<span style="background:#fef2f2;color:#dc2626;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-x-circle-fill me-1"></i>Absent</span>`;
+    }
+  }
+
+  /* ── All Sessions Table ── */
+  function renderAllSessions() {
+    const { start, end } = getWeekRange_(weekOffset_);
+    document.getElementById('weekLabel').textContent = showAllMode_ ? 'Toutes les séances' : fmtWeekLabel_(weekOffset_);
+
+    const subjectFilter = document.getElementById('subjectFilter').value;
+    const statusFilter  = document.getElementById('statusFilter2').value;
+
+    let list = allSessionsData.filter(s => {
+      const matchSub    = !subjectFilter || s.subject_name === subjectFilter;
+      const matchStatus = !statusFilter  || s.status === statusFilter;
+      const matchWeek   = showAllMode_   || (s.date >= start && s.date <= end);
+      return matchSub && matchStatus && matchWeek;
+    });
+
+    document.getElementById('sessionsCount').textContent = `${list.length} séance(s)`;
+    const tbody = document.getElementById('allSessionsTable');
+
+    if (!list.length) {
+      const msg = showAllMode_ ? 'Aucune séance' : `Aucune séance pour la semaine du ${fmtDate(start)}`;
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i><p>${msg}</p></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(s => {
+      const canJustify = s.status === 'absent' && !s.justification_id && s.att_id;
+      const justCol    = s.justification_id ? justBadge_(s.justification_status) : '<span class="text-muted-sm">—</span>';
+      const actionCol  = canJustify
+        ? `<button class="btn btn-sm btn-outline-primary"
+             onclick="openJust(${s.att_id},'${s.date}','${s.subject_name}')">
+             <i class="bi bi-file-earmark-plus me-1"></i>Justifier
+           </button>`
+        : '';
+
+      return `<tr>
+        <td style="font-size:.85rem;font-weight:600;">${fmtDate(s.date)}</td>
+        <td class="text-muted-sm">${fmtTime(s.start_time)} – ${fmtTime(s.end_time)}</td>
+        <td>
+          <div style="font-size:.82rem;font-weight:500;">${s.subject_name}</div>
+          <div style="font-size:.7rem;color:#64748b;">${s.professor_name||''}</div>
+        </td>
+        <td>${attBadge_(s.status)}</td>
+        <td>${justCol}</td>
+        <td>${actionCol}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  /* ── Catalog fallback ── */
+  async function loadCatalogFallback() {
+    document.getElementById('catalogSection').style.display = 'block';
+    const summaryData = await apiFetch(`/students/${studentId}/summary`);
+    const className   = summaryData?.student?.class_name || null;
+    const dept        = summaryData?.student?.category   || studentCategory;
+
+    const subData  = await apiFetch(`/sessions/subjects?department=${dept}`);
+    let subjects   = subData?.subjects || [];
+    if (className) {
+      const cls = subjects.filter(s => s.class_name === className);
+      if (cls.length) subjects = cls;
+    }
+    const seen = new Set();
+    subjects = subjects.filter(s => { const k=s.name.toLowerCase(); if(seen.has(k))return false; seen.add(k); return true; });
+
+    document.getElementById('catalogClassLabel').textContent = className || dept;
+    if (!subjects.length) {
+      document.getElementById('catalogCards').innerHTML = `<div class="empty-state"><i class="bi bi-inbox"></i><p>Aucune matière trouvée.</p></div>`;
+      return;
+    }
+    document.getElementById('catalogCards').innerHTML = `<div class="row g-3">` + subjects.map(s => `
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <h6 style="font-weight:700;margin-bottom:.2rem;">${s.name}</h6>
+                ${s.code?`<span style="font-size:.72rem;color:#64748b;font-weight:600;">${s.code}</span>`:''}
+              </div>
+              <span style="background:#f1f5f9;color:#475569;padding:.2rem .55rem;border-radius:999px;font-size:.7rem;font-weight:600;">${s.credits||3} cr.</span>
+            </div>
+            <div style="font-size:.78rem;color:#64748b;margin-top:.5rem;">
+              ${s.professor_name?`<div><i class="bi bi-person-fill me-1 text-primary"></i>${s.professor_name}</div>`:''}
+            </div>
+            <div class="mt-3 pt-2 border-top">
+              <span class="text-muted-sm" style="font-size:.72rem;"><i class="bi bi-clock me-1"></i>Statistiques disponibles après les premières séances</span>
+            </div>
+          </div>
+        </div>
+      </div>`).join('') + `</div>`;
+  }
+
+  /* ── Main load ── */
+  async function loadSubjects() {
+    const data = await apiFetch(`/students/${studentId}/session-stats`);
+    const sessions = data?.sessions || [];
+
+    if (!sessions.length) {
+      document.getElementById('subjectCards').innerHTML = '';
+      await loadCatalogFallback();
+      return;
+    }
+
+    /* Group sessions by subject */
+    const groups = {};
+    sessions.forEach(s => {
+      const key = s.subject_name || '—';
+      if (!groups[key]) {
+        groups[key] = { subject_name: key, professor_name: s.professor_name || '', total: 0, present: 0, late: 0, absent: 0, sessions: [] };
+      }
+      groups[key].total++;
+      if (s.status === 'present')         groups[key].present++;
+      else if (s.status === 'retard' || s.status === 'late') groups[key].late++;
+      else                                groups[key].absent++;
+      groups[key].sessions.push(s);
+    });
+
+    const subjectList = Object.values(groups);
+
+    /* Summary stats — présences = present + late (retard counts as present) */
+    const totalSubj    = subjectList.length;
+    const totalPresent = subjectList.reduce((a,x) => a + x.present + x.late, 0);
+    const totalLate    = subjectList.reduce((a,x) => a + x.late, 0);
+    const totalAbsent  = subjectList.reduce((a,x) => a + x.absent, 0);
+    document.getElementById('statSubjects').textContent = totalSubj;
+    document.getElementById('statPresent').textContent  = totalPresent;
+    document.getElementById('statLate').textContent     = totalLate;
+    document.getElementById('statAbsent').textContent   = totalAbsent;
+
+    /* Subject cards */
+    document.getElementById('subjectCards').innerHTML = `<div class="row g-3 mb-4">` + subjectList.map(s => {
+      const attended  = s.present + s.late; // retard = présent
+      const rate      = s.total ? Math.round(attended / s.total * 100) : 0;
+      const barColor  = rate >= 80 ? '#16a34a' : rate >= 60 ? '#d97706' : '#dc2626';
+      const riskLabel = rate < 60
+        ? `<span style="background:#fef2f2;color:#dc2626;padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-exclamation-triangle-fill me-1"></i>À risque</span>`
+        : rate < 80
+        ? `<span style="background:#fffbeb;color:#d97706;padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-dash-circle-fill me-1"></i>À surveiller</span>`
+        : `<span style="background:#f0fdf4;color:#16a34a;padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Bon</span>`;
+      return `
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                  <h6 style="font-weight:700;margin-bottom:.2rem;">${s.subject_name}</h6>
+                  ${s.professor_name?`<div style="font-size:.72rem;color:#64748b;"><i class="bi bi-person-fill me-1 text-primary"></i>${s.professor_name}</div>`:''}
+                </div>
+                ${riskLabel}
+              </div>
+              <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span style="font-size:.75rem;color:#64748b;">Taux de présence</span>
+                  <span style="font-size:.82rem;font-weight:700;color:${barColor};">${rate}%</span>
+                </div>
+                <div style="height:8px;background:#e2e8f0;border-radius:4px;">
+                  <div style="width:${rate}%;height:100%;background:${barColor};border-radius:4px;transition:width .5s;"></div>
+                </div>
+              </div>
+              <div class="row g-2 text-center">
+                <div class="col-4">
+                  <div style="background:#f0fdf4;border-radius:8px;padding:.4rem;">
+                    <div style="font-size:1.1rem;font-weight:800;color:#16a34a;">${s.present + s.late}</div>
+                    <div style="font-size:.65rem;color:#64748b;font-weight:600;">Présences</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div style="background:#fffbeb;border-radius:8px;padding:.4rem;">
+                    <div style="font-size:1.1rem;font-weight:800;color:#d97706;">${s.late}</div>
+                    <div style="font-size:.65rem;color:#64748b;font-weight:600;">Retards</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div style="background:#fef2f2;border-radius:8px;padding:.4rem;">
+                    <div style="font-size:1.1rem;font-weight:800;color:#dc2626;">${s.absent}</div>
+                    <div style="font-size:.65rem;color:#64748b;font-weight:600;">Absences</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-2 text-center">
+                <span style="font-size:.72rem;color:#94a3b8;">${s.total} séance(s)</span>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }).join('') + `</div>`;
+
+    /* Populate subject filter dropdown */
+    const sel = document.getElementById('subjectFilter');
+    subjectList.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.subject_name; opt.textContent = s.subject_name;
+      sel.appendChild(opt);
+    });
+
+    /* Store sessions for the table and show it */
+    allSessionsData = sessions.sort((a,b) => b.date.localeCompare(a.date));
+    document.getElementById('allSessionsSection').style.display = '';
+    goCurrentWeek();
+  }
+
+  /* ── Justification ── */
+  function previewJustFile(input) {
+    const errEl = document.getElementById('justError');
+    const preEl = document.getElementById('justFilePreview');
+    errEl.style.display = 'none';
+    preEl.style.display = 'none';
+    preEl.innerHTML = '';
+    if (!input.files.length) return;
+    const file = input.files[0];
+    const ext  = file.name.split('.').pop().toLowerCase();
+    if (!['pdf','jpg','jpeg','png','webp'].includes(ext)) {
+      errEl.textContent = 'Format non autorisé. Utilisez PDF, JPG, PNG ou WEBP.';
+      errEl.style.display = 'block'; input.value = ''; return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      errEl.textContent = 'Fichier trop volumineux (max 10 Mo).';
+      errEl.style.display = 'block'; input.value = ''; return;
+    }
+    if (['jpg','jpeg','png','webp'].includes(ext)) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        preEl.innerHTML = `<img src="${e.target.result}" style="max-height:140px;max-width:100%;border-radius:6px;border:1px solid #e2e8f0;" />`;
+        preEl.style.display = '';
+      };
+      reader.readAsDataURL(file);
+    } else {
+      preEl.innerHTML = `<span class="text-muted-sm"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>${file.name}</span>`;
+      preEl.style.display = '';
+    }
+  }
+
+  function openJust(attId, date, subject) {
+    pendingAttId = attId;
+    document.getElementById('justDate').textContent    = fmtDate(date);
+    document.getElementById('justSubject').textContent = subject;
+    document.getElementById('justReason').value        = '';
+    document.getElementById('justFile').value          = '';
+    document.getElementById('justFilePreview').style.display = 'none';
+    document.getElementById('justFilePreview').innerHTML     = '';
+    document.getElementById('justError').style.display   = 'none';
+    document.getElementById('justSuccess').style.display = 'none';
+    document.getElementById('justSubmitBtn').style.display = '';
+    new bootstrap.Modal(document.getElementById('justModal')).show();
+  }
+
+  async function submitJustification() {
+    const reason = document.getElementById('justReason').value.trim();
+    const file   = document.getElementById('justFile').files[0] || null;
+    const errEl  = document.getElementById('justError');
+    const sucEl  = document.getElementById('justSuccess');
+    errEl.style.display = 'none'; sucEl.style.display = 'none';
+
+    if (!reason) {
+      errEl.textContent = 'Le motif est obligatoire.';
+      errEl.style.display = 'block'; return;
+    }
+
+    const btn = document.getElementById('justSubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Envoi...';
+
+    const fd = new FormData();
+    fd.append('student_id',    studentId);
+    fd.append('attendance_id', pendingAttId);
+    fd.append('reason',        reason);
+    if (file) fd.append('file', file);
+
+    const result = await apiFetch('/justifications', { method: 'POST', body: fd });
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send me-1"></i> Envoyer';
+
+    if (result?.justification) {
+      sucEl.textContent   = 'Justification envoyée avec succès !';
+      sucEl.style.display = 'block';
+      btn.style.display   = 'none';
+      setTimeout(async () => {
+        bootstrap.Modal.getInstance(document.getElementById('justModal'))?.hide();
+        btn.style.display = '';
+        /* Reload data */
+        const d = await apiFetch(`/students/${studentId}/session-stats`);
+        allSessionsData = (d?.sessions || []).sort((a,b) => b.date.localeCompare(a.date));
+        renderAllSessions();
+      }, 1800);
+    } else {
+      errEl.textContent   = result?.detail || 'Erreur lors de l\'envoi.';
+      errEl.style.display = 'block';
+    }
+  }
+
+  loadSubjects();
+
+  /* Refresh stats every 60s */
+  setInterval(loadSubjects, 60000);
+</script>
+</body>
+</html>

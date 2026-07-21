@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tableau de bord Professeur — BTS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge" style="background:rgba(29,78,216,.2);border-color:rgba(29,78,216,.4);color:#93c5fd;">
+        <i class="bi bi-person-workspace me-1"></i>Professeur
+      </div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub" id="sidebarDept">Espace Professeur</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Mon espace</li>
+      <li class="nav-item"><a href="professor-dashboard.html"  class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="professor-students.html"   class="nav-link"><i class="bi bi-people"></i> Mes Étudiants</a></li>
+      <li class="nav-item"><a href="professor-attendance.html" class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="professor-schedule.html"   class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="professor-profile.html"    class="nav-link"><i class="bi bi-person-circle"></i> Mon Profil</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="professorLogout()">
+        <i class="bi bi-box-arrow-left"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">Tableau de bord</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <span class="text-muted-sm d-none d-sm-inline" id="todayDate"></span>
+        <div class="user-badge">
+          <div class="user-avatar"><i class="bi bi-person-workspace" style="color:var(--primary)"></i></div>
+          <span class="d-none d-md-inline" id="profNameDisplay"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Vacation Banner -->
+      <div id="vacationBanner" class="alert alert-warning align-items-center gap-2 mb-3" style="display:none;border-radius:12px;">
+        <i class="bi bi-umbrella-fill fs-5"></i>
+        <div id="vacationBannerText"></div>
+      </div>
+
+      <!-- Welcome banner -->
+      <div class="welcome-banner mb-4">
+        <div class="welcome-name" id="welcomeName">Bonjour !</div>
+        <div class="welcome-sub" id="welcomeSub">Voici le suivi des présences de vos étudiants</div>
+        <div class="welcome-category" id="welcomeDept"></div>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statStudents">—</div>
+              <div class="stat-label" data-i18n="prof.my_students">Mes étudiants</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statPresent">—</div>
+              <div class="stat-label" data-i18n="prof.present_today">Présents aujourd'hui</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statAbsent">—</div>
+              <div class="stat-label" data-i18n="prof.absent_today">Absents aujourd'hui</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card" style="cursor:pointer;" onclick="window.location.href='professor-schedule.html'">
+            <div class="stat-icon purple"><i class="bi bi-play-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statTotal">—</div>
+              <div class="stat-label">Mes séances</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+
+        <!-- Chart -->
+        <div class="col-12 col-lg-7">
+          <div class="card h-100">
+            <div class="card-header">
+              <span class="card-title" data-i18n-text="prof.weekly_chart"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Présences — 7 derniers jours</span>
+            </div>
+            <div class="card-body">
+              <canvas id="attendanceChart" height="220"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent -->
+        <div class="col-12 col-lg-5">
+          <div class="card h-100">
+            <div class="card-header">
+              <span class="card-title" data-i18n="prof.recent_att">Dernières présences</span>
+              <a href="professor-attendance.html" class="btn btn-sm btn-outline-primary" data-i18n="common.see_all">Voir tout</a>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-wrapper">
+                <table class="table mb-0">
+                  <thead>
+                    <tr><th data-i18n="table.student">Étudiant</th><th data-i18n="table.time">Heure</th><th data-i18n="table.status">Statut</th></tr>
+                  </thead>
+                  <tbody id="recentTable">
+                    <tr><td colspan="3"><div class="empty-state py-3"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Today's sessions -->
+      <div class="card mt-3">
+        <div class="card-header">
+          <span class="card-title" data-i18n-text="prof.today_sessions"><i class="bi bi-clock-fill me-2 text-success"></i>Sessions d'aujourd'hui</span>
+          <span class="text-muted-sm" id="todayDateBadge"></span>
+        </div>
+        <div class="card-body" id="todaySessionsBody">
+          <p class="text-muted-sm mb-0 py-2 text-center"><i class="bi bi-hourglass-split me-1"></i>Chargement...</p>
+        </div>
+      </div>
+
+      <!-- At-risk alert -->
+      <div class="card mt-3" id="riskCard" style="display:none;">
+        <div class="card-header" style="border-left:3px solid #dc2626;">
+          <span class="card-title" style="color:#dc2626;" data-i18n-text="prof.at_risk"><i class="bi bi-exclamation-triangle-fill me-2"></i>Étudiants à risque</span>
+          <a href="professor-students.html" class="btn btn-sm btn-outline-danger" data-i18n="common.see_list">Voir la liste</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table mb-0">
+              <thead><tr><th data-i18n="table.student">Étudiant</th><th data-i18n="table.absences">Absences</th><th data-i18n="table.rate">Taux absence</th></tr></thead>
+              <tbody id="riskTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireProfessorAuth();
+
+  const profName = sessionStorage.getItem('professor_name') || 'Professeur';
+  const profDept = sessionStorage.getItem('professor_department') || '';
+
+  document.getElementById('profNameDisplay').textContent = profName;
+  document.getElementById('sidebarDept').textContent     = `Département ${profDept}`;
+  document.getElementById('welcomeName').textContent     = `Bonjour, ${profName} !`;
+  document.getElementById('welcomeSub').textContent      = `Département ${profDept} — Suivi des présences`;
+  document.getElementById('todayDate').textContent       = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long', day: 'numeric', month: 'long'
+  });
+  document.getElementById('todayDateBadge').textContent = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+
+  function renderTodaySessions(slots, instances) {
+    const container = document.getElementById('todaySessionsBody');
+    if (!container) return;
+    const jsDow  = new Date().getDay(); // 1=Mon..5=Fri
+    const today  = new Date().toISOString().slice(0,10);
+
+    // Use session_instances for today if available; else fall back to schedule_slots
+    let todaySessions = instances.filter(s => s.session_date === today);
+    if (!todaySessions.length && jsDow >= 1 && jsDow <= 5) {
+      todaySessions = slots
+        .filter(s => s.day_of_week === jsDow)
+        .map(s => ({
+          ...s,
+          session_date: today,
+          session_type: 'regular',
+          status: 'scheduled',
+        }));
+    }
+    if (!todaySessions.length) {
+      container.innerHTML = `<p class="text-muted-sm mb-0 py-2 text-center"><i class="bi bi-calendar-x me-1"></i>${t('prof.no_sessions')}</p>`;
+      return;
+    }
+    const now = new Date();
+    container.innerHTML = todaySessions
+      .sort((a,b) => (a.start_time||'').localeCompare(b.start_time||''))
+      .map(s => {
+        const [sh,sm] = (s.start_time||'00:00').split(':').map(Number);
+        const [eh,em] = (s.end_time  ||'00:00').split(':').map(Number);
+        const nowMin  = now.getHours()*60 + now.getMinutes();
+        const startMin = sh*60+sm, endMin = eh*60+em;
+        const isActive = nowMin >= startMin && nowMin < endMin;
+        const isDone   = nowMin >= endMin;
+        const statusColor = isActive ? '#16a34a' : isDone ? '#64748b' : '#1d4ed8';
+        const statusLabel = isActive ? t('prof.in_progress') : isDone ? t('prof.done') : t('prof.scheduled');
+        return `<div style="display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;border-radius:8px;background:${isActive?'#f0fdf4':'#f8fafc'};border:1px solid ${isActive?'#86efac':'#e2e8f0'};margin-bottom:.4rem;">
+          <div style="width:8px;height:8px;border-radius:50%;background:${statusColor};flex-shrink:0;"></div>
+          <div style="flex:1;">
+            <div style="font-size:.85rem;font-weight:600;">${s.subject_name||'—'}</div>
+            <div style="font-size:.75rem;color:#64748b;">${s.class_name||'—'} · ${s.start_time||''} → ${s.end_time||''}</div>
+          </div>
+          <span style="font-size:.7rem;font-weight:700;color:${statusColor};background:${isActive?'#dcfce7':isDone?'#f1f5f9':'#dbeafe'};padding:.15rem .5rem;border-radius:999px;">${statusLabel}</span>
+        </div>`;
+      }).join('');
+  }
+
+  async function loadDashboard() {
+    const profId   = parseInt(sessionStorage.getItem('professor_id'));
+    const today    = new Date().toISOString().slice(0, 10);
+
+    const clsData    = await apiFetch(`/professors/${profId}/classes`);
+    const stuData    = await apiFetch('/students');
+    const attData    = await apiFetch('/attendance');
+    const slotData   = await apiFetch(`/sessions/schedule?professor_id=${profId}`);
+    const sesData    = await apiFetch(`/sessions/instances?professor_id=${profId}&date_from=${today}&date_to=${today}`);
+    const allSesData = await apiFetch(`/sessions/instances?professor_id=${profId}`);
+
+    const myClasses  = clsData?.classes  || [];
+    const myClassIds = new Set(myClasses.map(c => c.id));
+
+    const allStudents   = stuData?.students  || [];
+    const allAttendance = attData?.attendance || [];
+
+    // Filter to professor's assigned classes only (not whole department)
+    const myStudents = myClassIds.size > 0
+        ? allStudents.filter(s => myClassIds.has(s.class_id))
+        : allStudents.filter(s => s.category === profDept);
+    const myIds      = new Set(myStudents.map(s => s.id));
+    const myAtt      = allAttendance.filter(r => myIds.has(r.student_id));
+
+    const todayRecords = myAtt.filter(r => (r.date || '').slice(0,10) === today);
+    const presentToday = todayRecords.filter(r => r.status?.toLowerCase() === 'present').length;
+    const lateToday    = todayRecords.filter(r => ['late','retard'].includes(r.status?.toLowerCase())).length;
+    const absentToday  = Math.max(0, myStudents.length - presentToday - lateToday);
+
+    const totalSessions = (allSesData?.sessions || []).filter(s => s.status !== 'cancelled').length;
+    document.getElementById('statStudents').textContent = myStudents.length;
+    document.getElementById('statPresent').textContent  = presentToday + lateToday;
+    document.getElementById('statAbsent').textContent   = absentToday;
+    document.getElementById('statTotal').textContent    = totalSessions;
+
+    // Recent table (last 5)
+    const recent = myAtt.slice(0, 5);
+    const tbody  = document.getElementById('recentTable');
+    if (recent.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3"><div class="empty-state py-3"><i class="bi bi-inbox"></i><p>${t('prof.no_attendance')}</p></div></td></tr>`;
+    } else {
+      tbody.innerHTML = recent.map(r => {
+        const stu  = myStudents.find(s => s.id === r.student_id);
+        const name = stu ? stu.fullname : `Étudiant #${r.student_id}`;
+        return `<tr>
+          <td><div class="d-flex align-items-center gap-2">
+            <div class="emp-avatar">${getInitials(name)}</div>
+            <span style="font-size:.82rem;">${name}</span>
+          </div></td>
+          <td class="text-muted-sm">${formatTime(r.time)}</td>
+          <td>${statusBadge(r.status)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // Today's sessions
+    renderTodaySessions(slotData?.slots || [], sesData?.sessions || []);
+
+    buildChart(myAtt);
+    buildRiskTable(myStudents, myAtt);
+  }
+
+  function buildChart(att) {
+    const labels = [], counts = [];
+    for (let i = 6; i >= 0; i--) {
+      const d     = new Date(); d.setDate(d.getDate() - i);
+      const iso   = d.toISOString().slice(0, 10);
+      const label = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+      const count = att.filter(r => (r.date||'').slice(0,10) === iso && r.status?.toLowerCase() === 'present').length;
+      labels.push(label); counts.push(count);
+    }
+    new Chart(document.getElementById('attendanceChart').getContext('2d'), {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Présences', data: counts,
+        backgroundColor: 'rgba(29,78,216,0.12)', borderColor: 'rgba(29,78,216,0.8)',
+        borderWidth: 2, borderRadius: 7, borderSkipped: false }] },
+      options: { responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.04)' } },
+          x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function buildRiskTable(students, att) {
+    const atRisk = [];
+    students.forEach(s => {
+      const mine    = att.filter(r => r.student_id === s.id);
+      const absences = mine.filter(r => r.status?.toLowerCase() === 'absent').length;
+      const rate    = mine.length ? Math.round(absences / mine.length * 100) : 0;
+      if (rate >= 20) atRisk.push({ ...s, absences, rate });
+    });
+
+    if (atRisk.length === 0) return;
+    document.getElementById('riskCard').style.display = '';
+    document.getElementById('riskTable').innerHTML = atRisk
+      .sort((a,b) => b.rate - a.rate)
+      .map(s => `<tr>
+        <td><div class="d-flex align-items-center gap-2">
+          <div class="emp-avatar" style="background:#fef2f2;color:#dc2626;">${getInitials(s.fullname)}</div>
+          <span style="font-size:.85rem;">${s.fullname}</span>
+        </div></td>
+        <td><span class="badge-absent">${s.absences}</span></td>
+        <td><span style="color:#dc2626;font-weight:700;">${s.rate}%</span></td>
+      </tr>`).join('');
+  }
+
+  async function checkVacation() {
+    const data = await apiFetch('/vacations/current');
+    const vac  = data?.vacation;
+    const banner = document.getElementById('vacationBanner');
+    if (vac) {
+      document.getElementById('vacationBannerText').innerHTML =
+        `<strong>Semaine de vacances :</strong> ${vac.title} (${vac.start_date} → ${vac.end_date}) — aucune séance prévue cette semaine.`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  loadDashboard();
+  checkVacation();
+</script>
+</body>
+</html>

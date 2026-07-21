@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+  <defs>
+    <!-- Royal Blue → Gold holographic gradient -->
+    <linearGradient id="holo" x1="0" y1="1" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop offset="0%"   stop-color="#1e3a8a"/>
+      <stop offset="22%"  stop-color="#2563eb"/>
+      <stop offset="50%"  stop-color="#60a5fa"/>
+      <stop offset="75%"  stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+    <!-- Text gradient: blue → gold -->
+    <linearGradient id="tg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#3b82f6"/>
+      <stop offset="45%"  stop-color="#93c5fd"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <!-- Shield clip for scan lines -->
+    <clipPath id="sc">
+      <path d="M30,64 L170,64 L170,132 L100,170 L30,132 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Dark navy background chip -->
+  <rect width="200" height="220" fill="#06091a" rx="22"/>
+
+  <!-- ── MORTARBOARD ── -->
+  <!-- Cap body -->
+  <rect x="66" y="20" width="68" height="31" rx="6"
+        fill="none" stroke="url(#holo)" stroke-width="2"/>
+  <!-- Board (wider, flat) -->
+  <rect x="24" y="51" width="152" height="13" rx="4"
+        fill="none" stroke="url(#holo)" stroke-width="2"/>
+  <!-- Tassel -->
+  <line x1="176" y1="57" x2="194" y2="74" stroke="url(#holo)" stroke-width="1.8"/>
+  <circle cx="196" cy="76" r="4.5" fill="none" stroke="url(#holo)" stroke-width="1.8"/>
+  <circle cx="196" cy="76" r="1.8" fill="url(#holo)"/>
+
+  <!-- ── SHIELD DEPTH LINES (outer → inner) ── -->
+  <path d="M24,64 L176,64 L176,132 L100,172 L24,132 Z"
+        fill="none" stroke="url(#holo)" stroke-width="2" opacity="0.95"/>
+  <path d="M30,67 L170,67 L170,131 L100,167 L30,131 Z"
+        fill="none" stroke="url(#holo)" stroke-width="1.3" opacity="0.55"/>
+  <path d="M36,70 L164,70 L164,130 L100,162 L36,130 Z"
+        fill="none" stroke="url(#holo)" stroke-width="0.8" opacity="0.3"/>
+
+  <!-- ── SHIELD INTERIOR: scan lines + concentric eye ── -->
+  <g clip-path="url(#sc)">
+    <!-- Horizontal scan lines -->
+    <line x1="20" y1="72"  x2="180" y2="72"  stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="79"  x2="180" y2="79"  stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="86"  x2="180" y2="86"  stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="93"  x2="180" y2="93"  stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="100" x2="180" y2="100" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="107" x2="180" y2="107" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="114" x2="180" y2="114" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="121" x2="180" y2="121" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="128" x2="180" y2="128" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="135" x2="180" y2="135" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="142" x2="180" y2="142" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="149" x2="180" y2="149" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="156" x2="180" y2="156" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="163" x2="180" y2="163" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+    <line x1="20" y1="170" x2="180" y2="170" stroke="url(#holo)" stroke-width="0.55" opacity="0.2"/>
+
+    <!-- Concentric eye ellipses (centered at 100,112) -->
+    <ellipse cx="100" cy="112" rx="52" ry="37" fill="none" stroke="url(#holo)" stroke-width="1.9" opacity="0.95"/>
+    <ellipse cx="100" cy="112" rx="43" ry="30" fill="none" stroke="url(#holo)" stroke-width="1.4" opacity="0.78"/>
+    <ellipse cx="100" cy="112" rx="34" ry="24" fill="none" stroke="url(#holo)" stroke-width="1.2" opacity="0.62"/>
+    <ellipse cx="100" cy="112" rx="25" ry="18" fill="none" stroke="url(#holo)" stroke-width="1.0" opacity="0.48"/>
+    <ellipse cx="100" cy="112" rx="16" ry="12" fill="none" stroke="url(#holo)" stroke-width="0.9" opacity="0.38"/>
+  </g>
+
+  <!-- Gold pupil (on top of clip so always visible) -->
+  <circle cx="100" cy="112" r="8.5" fill="#f59e0b" opacity="0.92"/>
+  <circle cx="100" cy="112" r="3.5" fill="#06091a"/>
+
+  <!-- ── NEXORA TEXT ── -->
+  <text x="100" y="207"
+        text-anchor="middle"
+        font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif"
+        font-size="17" font-weight="900" letter-spacing="7.5"
+        fill="url(#tg)">NEXORA</text>
+</svg>

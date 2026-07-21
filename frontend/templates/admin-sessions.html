@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sessions — BTS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge"><i class="bi bi-shield-fill me-1"></i>Administration</div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Academic Management</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Navigation</li>
+      <li class="nav-item"><a href="dashboard.html"    class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="students.html"     class="nav-link"><i class="bi bi-people"></i> Étudiants</a></li>
+      <li class="nav-item"><a href="attendance.html"   class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="scan.html"         class="nav-link"><i class="bi bi-camera"></i> Reconnaissance</a></li>
+      <li class="nav-label">Académique</li>
+      <li class="nav-item"><a href="admin-subjects.html"       class="nav-link"><i class="bi bi-book"></i> Matières</a></li>
+      <li class="nav-item"><a href="admin-schedule.html"       class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="admin-sessions.html"       class="nav-link active"><i class="bi bi-play-circle"></i> Sessions</a></li>
+      <li class="nav-item"><a href="admin-justifications.html" class="nav-link"><i class="bi bi-file-earmark-check"></i> Justifications</a></li>
+      <li class="nav-item"><a href="admin-vacations.html"     class="nav-link"><i class="bi bi-umbrella"></i> Vacances</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="logout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title" data-i18n="admin_sessions.title">Gestion des Sessions</h1>
+      </div>
+      <div class="topbar-right d-flex gap-2">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <button class="btn btn-sm btn-primary" onclick="openAddSession()">
+          <i class="bi bi-plus-lg me-1"></i> Session manuelle
+        </button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Vacation Banner -->
+      <div id="vacationBanner" class="alert alert-warning align-items-center gap-2 mb-3" style="display:none;border-radius:12px;">
+        <i class="bi bi-umbrella-fill fs-5"></i>
+        <div id="vacationBannerText"></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-6 col-sm-2">
+              <input type="date" id="dateFrom" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-sm-2">
+              <input type="date" id="dateTo" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-sm-2">
+              <select id="classFilter" class="form-select form-select-sm">
+                <option value="">Toutes les classes</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-2">
+              <select id="statusFilter" class="form-select form-select-sm">
+                <option value="" data-i18n="common.all_statuses">Tous les statuts</option>
+                <option value="scheduled" data-i18n="session_status.scheduled">Planifiée</option>
+                <option value="active" data-i18n="session_status.active">Active</option>
+                <option value="closed" data-i18n="session_status.ended">Terminée</option>
+                <option value="cancelled">Annulée</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-2">
+              <select id="typeFilter" class="form-select form-select-sm">
+                <option value="">Tous types</option>
+                <option value="regular">Régulière</option>
+                <option value="makeup">Rattrapage</option>
+                <option value="extra">Extra</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-2 text-sm-end">
+              <button class="btn btn-sm btn-outline-secondary" onclick="resetFilters()" title="Réinitialiser les filtres"><i class="bi bi-x-lg me-1"></i>Réinitialiser</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th data-i18n="table.date">Date</th>
+                  <th data-i18n="table.schedule">Horaire</th>
+                  <th data-i18n="table.subject">Matière</th>
+                  <th data-i18n="table.professor">Professeur</th>
+                  <th data-i18n="table.class">Classe</th>
+                  <th>Type</th>
+                  <th data-i18n="table.status">Statut</th>
+                  <th data-i18n="attendance.present">Présences</th>
+                  <th style="width:100px;" data-i18n="table.actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="sessionTable">
+                <tr><td colspan="9"><div class="empty-state"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Session Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="detailsTitle"><i class="bi bi-eye me-2 text-primary"></i>Détails de la session</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Session info -->
+        <div class="row g-3 mb-4" id="detailsInfo"></div>
+        <!-- Attendance stats -->
+        <div class="row g-2 mb-4" id="detailsStats"></div>
+        <!-- Student lists -->
+        <ul class="nav nav-tabs mb-3" id="detailsTabs">
+          <li class="nav-item"><button class="nav-link active" data-tab="present" onclick="switchTab('present')"><i class="bi bi-check-circle-fill me-1 text-success"></i>Présents <span class="badge bg-success ms-1" id="tabCountPresent">0</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="late"    onclick="switchTab('late')"><i class="bi bi-clock-fill me-1 text-warning"></i>Retards <span class="badge bg-warning ms-1" id="tabCountLate">0</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="absent"  onclick="switchTab('absent')"><i class="bi bi-x-circle-fill me-1 text-danger"></i>Absents <span class="badge bg-danger ms-1" id="tabCountAbsent">0</span></button></li>
+        </ul>
+        <div id="detailsTabContent"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Session Modal -->
+<div class="modal fade" id="sessionModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="sessionModalTitle">Nouvelle session</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editSessionId" />
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label">Date <span class="text-danger">*</span></label>
+            <input type="date" id="sesDate" class="form-control" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Type</label>
+            <select id="sesType" class="form-select">
+              <option value="regular">Régulière</option>
+              <option value="makeup">Rattrapage</option>
+              <option value="extra">Extra</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label">Début <span class="text-danger">*</span></label>
+            <select id="sesStart" class="form-select">
+              <option value="08:30">08:30</option><option value="10:30">10:30</option>
+              <option value="14:30">14:30</option><option value="16:30">16:30</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Fin <span class="text-danger">*</span></label>
+            <select id="sesEnd" class="form-select">
+              <option value="10:30">10:30</option><option value="12:30">12:30</option>
+              <option value="16:30">16:30</option><option value="18:30">18:30</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Classe <span class="text-danger">*</span></label>
+          <select id="sesClass" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Matière <span class="text-danger">*</span></label>
+          <select id="sesSubject" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Professeur</label>
+          <select id="sesProfessor" class="form-select"><option value="">-- Aucun --</option></select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label">Seuil retard (min)</label>
+            <input type="number" id="sesThreshold" class="form-control" value="10" min="0" max="60" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Statut</label>
+            <select id="sesStatus" class="form-select">
+              <option value="scheduled">Planifiée</option>
+              <option value="active">Active</option>
+              <option value="closed">Terminée</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Notes</label>
+          <textarea id="sesNotes" class="form-control" rows="2" placeholder="Remarques optionnelles..."></textarea>
+        </div>
+        <div id="sesFormError" class="result-box error mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-primary btn-sm" id="saveSessionBtn" onclick="saveSession()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel Session Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-slash-circle me-2 text-warning"></i>Annuler la séance</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted-sm mb-3">Veuillez indiquer la raison de l'annulation. Cette action est irréversible.</p>
+        <input type="hidden" id="cancelSessionId" />
+        <div class="mb-3">
+          <label class="form-label">Raison <span class="text-danger">*</span></label>
+          <textarea id="cancelReason" class="form-control" rows="3" placeholder="Ex: Absence du professeur, jour férié..."></textarea>
+        </div>
+        <div id="cancelError" class="result-box error mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>
+        <button type="button" class="btn btn-warning btn-sm" id="cancelBtn" onclick="confirmCancel()">
+          <i class="bi bi-slash-circle me-1"></i> Confirmer l'annulation
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireAuth();
+
+  const STATUS_LABELS = { scheduled:'Planifiée', active:'Active', closed:'Terminée', cancelled:'Annulée' };
+  const TYPE_LABELS   = { regular:'Régulière', makeup:'Rattrapage', extra:'Extra' };
+  const STATUS_COLORS = { scheduled:'#1d4ed8', active:'#16a34a', closed:'#64748b', cancelled:'#9f1239' };
+  const STATUS_BG     = { scheduled:'#dbeafe', active:'#dcfce7', closed:'#f1f5f9', cancelled:'#ffe4e6' };
+
+  let allSessions   = [];
+  let allSubjects   = [];
+  let allProfessors = [];
+  let attCounts     = [];
+  let allClasses    = [];
+
+  async function loadClassDropdowns() {
+    const data = await apiFetch('/sessions/classes-list');
+    allClasses = data?.classes || [];
+    const classSelIds = ['classFilter', 'genClass', 'sesClass'];
+    classSelIds.forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const isFilter = id !== 'sesClass';
+      sel.innerHTML = isFilter ? '<option value="">Toutes les classes</option>' : '';
+      allClasses.forEach(c => {
+        sel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+      });
+    });
+  }
+
+  // Default dates
+  const _now = new Date();
+  const _mon = new Date(_now); _mon.setDate(_mon.getDate() - _mon.getDay() + 1);
+  const _fri = new Date(_mon); _fri.setDate(_mon.getDate() + 6);
+  document.getElementById('dateFrom').value = _mon.toISOString().slice(0,10);
+  document.getElementById('dateTo').value   = _fri.toISOString().slice(0,10);
+
+  function resetFilters() {
+    const _now2 = new Date();
+    const _mon2 = new Date(_now2); _mon2.setDate(_mon2.getDate() - _mon2.getDay() + 1);
+    const _fri2 = new Date(_mon2); _fri2.setDate(_mon2.getDate() + 6);
+    document.getElementById('dateFrom').value  = _mon2.toISOString().slice(0,10);
+    document.getElementById('dateTo').value    = _fri2.toISOString().slice(0,10);
+    document.getElementById('classFilter').value  = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('typeFilter').value   = '';
+    loadSessions();
+  }
+
+  async function loadSessions() {
+    const df  = document.getElementById('dateFrom').value;
+    const dt  = document.getElementById('dateTo').value;
+    const st  = document.getElementById('statusFilter').value;
+    const tp  = document.getElementById('typeFilter').value;
+    const cls = document.getElementById('classFilter').value;
+
+    const params = new URLSearchParams();
+    if (df)  params.set('date_from', df);
+    if (dt)  params.set('date_to', dt);
+    if (st)  params.set('status', st);
+    if (tp)  params.set('session_type', tp);
+    if (cls) params.set('class_id', cls);
+
+    // Sequential — shared global cursor is not thread-safe under concurrency
+    const sesData  = await apiFetch(`/sessions/instances?${params}`);
+    const subData  = await apiFetch('/sessions/subjects');
+    const profData = await apiFetch('/sessions/professors-list');
+
+    allSessions   = sesData?.sessions   || [];
+    allSubjects   = subData?.subjects   || [];
+    allProfessors = profData?.professors || [];
+
+    // Rebuild class filter from actual sessions (reliable — no separate API call needed)
+    // classFilter options are set once in loadClassDropdowns() — don't rebuild here
+
+    populateDropdowns();
+    renderTable();
+  }
+
+  function populateDropdowns() {
+    ['sesSubject'].forEach(id => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = '<option value="">-- Sélectionner --</option>';
+      allSubjects.forEach(s => sel.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+    });
+    const sp = document.getElementById('sesProfessor');
+    sp.innerHTML = '<option value="">-- Aucun --</option>';
+    allProfessors.forEach(p => sp.innerHTML += `<option value="${p.id}">${p.fullname||p.first_name+' '+p.last_name}</option>`);
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('sessionTable');
+    if (!allSessions.length) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><i class="bi bi-calendar-x"></i><p>Aucune session trouvée pour cette période</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = allSessions.map(s => {
+      const statusColor = STATUS_COLORS[s.status] || '#64748b';
+      const statusBg    = STATUS_BG[s.status]     || '#f1f5f9';
+      const typeBadge = s.session_type === 'makeup'
+        ? `<span style="background:#fef9c3;color:#a16207;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;">Rattrapage</span>`
+        : s.session_type === 'extra'
+        ? `<span style="background:#f3e8ff;color:#7e22ce;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;">Extra</span>`
+        : `<span style="background:#f1f5f9;color:#64748b;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;">Régulière</span>`;
+      return `<tr>
+        <td style="font-size:.85rem;font-weight:600;">${formatDate(s.session_date)}</td>
+        <td class="text-muted-sm">${s.start_time} → ${s.end_time}</td>
+        <td style="font-size:.85rem;font-weight:500;">${s.subject_name}</td>
+        <td class="text-muted-sm" style="font-size:.8rem;">${s.professor_name||'—'}</td>
+        <td><span style="font-size:.82rem;font-weight:600;">${s.class_name}</span></td>
+        <td>${typeBadge}</td>
+        <td><span style="background:${statusBg};color:${statusColor};padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;">${STATUS_LABELS[s.status]||s.status}</span></td>
+        <td class="text-muted-sm" id="att_${s.id}">—</td>
+        <td>
+          <div class="btn-group-actions">
+            <button class="btn btn-xs btn-outline-primary" onclick="openEditSession(${s.id})" title="Modifier"><i class="bi bi-pencil-fill"></i></button>
+            <button class="btn btn-xs btn-outline-secondary" onclick="viewAttendance(${s.id})" title="Présences"><i class="bi bi-eye-fill"></i></button>
+            ${s.status !== 'cancelled' && s.status !== 'closed'
+              ? `<button class="btn btn-xs btn-outline-warning" onclick="openCancelModal(${s.id})" title="Annuler"><i class="bi bi-slash-circle-fill"></i></button>`
+              : ''}
+            <button class="btn btn-xs btn-outline-danger" onclick="deleteSession(${s.id})" title="Supprimer"><i class="bi bi-trash3-fill"></i></button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+    loadAttCounts();
+  }
+
+  async function loadAttCounts() {
+    for (const s of allSessions) {
+      apiFetch(`/sessions/instances/${s.id}/attendance`).then(data => {
+        const el = document.getElementById(`att_${s.id}`);
+        if (el && data?.attendance) {
+          const p = data.attendance.filter(r => r.status?.toLowerCase() === 'present').length;
+          const l = data.attendance.filter(r => { const st = r.status?.toLowerCase(); return st === 'late' || st === 'retard'; }).length;
+          el.innerHTML = `<span class="badge-present">${p}</span> <span style="color:#d97706;font-size:.72rem;font-weight:600;">${l} retard(s)</span>`;
+        }
+      });
+    }
+  }
+
+  function openAddSession() {
+    document.getElementById('sessionModalTitle').textContent = 'Nouvelle session manuelle';
+    document.getElementById('editSessionId').value = '';
+    const today = new Date().toISOString().slice(0,10);
+    document.getElementById('sesDate').value      = today;
+    document.getElementById('sesType').value      = 'makeup';
+    document.getElementById('sesStart').value     = '08:30';
+    document.getElementById('sesEnd').value       = '10:30';
+    if (allClasses.length) document.getElementById('sesClass').value = allClasses[0].id;
+    document.getElementById('sesSubject').value   = '';
+    document.getElementById('sesProfessor').value = '';
+    document.getElementById('sesThreshold').value = '10';
+    document.getElementById('sesStatus').value    = 'scheduled';
+    document.getElementById('sesNotes').value     = '';
+    document.getElementById('sesFormError').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('sessionModal')).show();
+  }
+
+  function openEditSession(id) {
+    const s = allSessions.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('sessionModalTitle').textContent = 'Modifier la session';
+    document.getElementById('editSessionId').value   = id;
+    document.getElementById('sesDate').value         = s.session_date;
+    document.getElementById('sesType').value         = s.session_type;
+    document.getElementById('sesStart').value        = s.start_time;
+    document.getElementById('sesEnd').value          = s.end_time;
+    document.getElementById('sesClass').value        = s.class_id;
+    document.getElementById('sesSubject').value      = s.subject_id;
+    document.getElementById('sesProfessor').value    = s.professor_id || '';
+    document.getElementById('sesThreshold').value    = s.late_threshold_minutes || 10;
+    document.getElementById('sesStatus').value       = s.status;
+    document.getElementById('sesNotes').value        = s.notes || '';
+    document.getElementById('sesFormError').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('sessionModal')).show();
+  }
+
+  async function saveSession() {
+    const id = document.getElementById('editSessionId').value;
+    const subjectId = parseInt(document.getElementById('sesSubject').value);
+    if (!subjectId) { showSesError('La matière est obligatoire.'); return; }
+    const payload = {
+      session_date:           document.getElementById('sesDate').value,
+      start_time:             document.getElementById('sesStart').value,
+      end_time:               document.getElementById('sesEnd').value,
+      class_id:               parseInt(document.getElementById('sesClass').value),
+      subject_id:             subjectId,
+      professor_id:           parseInt(document.getElementById('sesProfessor').value) || null,
+      session_type:           document.getElementById('sesType').value,
+      status:                 document.getElementById('sesStatus').value,
+      late_threshold_minutes: parseInt(document.getElementById('sesThreshold').value) || 10,
+      notes:                  document.getElementById('sesNotes').value.trim() || null,
+    };
+    const btn = document.getElementById('saveSessionBtn');
+    btn.disabled = true; btn.textContent = 'Enregistrement...';
+    const url    = id ? `/sessions/instances/${id}` : '/sessions/instances';
+    const method = id ? 'PUT' : 'POST';
+    const data   = await apiFetch(url, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    btn.disabled = false; btn.textContent = 'Enregistrer';
+    if (data?.session) {
+      bootstrap.Modal.getInstance(document.getElementById('sessionModal'))?.hide();
+      await loadSessions();
+    } else showSesError(data?.detail || 'Erreur.');
+  }
+
+  async function deleteSession(id) {
+    if (!confirm('Supprimer cette session ? Les présences associées ne seront pas supprimées.')) return;
+    const data = await apiFetch(`/sessions/instances/${id}`, { method: 'DELETE' });
+    if (data?.message) await loadSessions();
+    else alert(data?.detail || 'Erreur.');
+  }
+
+  let _detailsAttendance = [];
+
+  async function viewAttendance(id) {
+    const sess = allSessions.find(s => s.id === id);
+    if (!sess) return;
+
+    document.getElementById('detailsTitle').innerHTML =
+      `<i class="bi bi-eye me-2 text-primary"></i>${sess.subject_name} — ${formatDate(sess.session_date)}`;
+
+    const TYPE_LABELS2   = { regular:'Régulière', makeup:'Rattrapage', extra:'Extra' };
+    const STATUS_LABELS2 = { scheduled:'Planifiée', active:'Active', closed:'Terminée' };
+
+    document.getElementById('detailsInfo').innerHTML = `
+      <div class="col-6 col-md-3">
+        <div style="background:#f8fafc;border-radius:10px;padding:.75rem 1rem;">
+          <div style="font-size:.7rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Professeur</div>
+          <div style="font-weight:700;font-size:.88rem;margin-top:.2rem;">${sess.professor_name||'—'}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div style="background:#f8fafc;border-radius:10px;padding:.75rem 1rem;">
+          <div style="font-size:.7rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Classe</div>
+          <div style="font-weight:700;font-size:.88rem;margin-top:.2rem;">${sess.class_name}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div style="background:#f8fafc;border-radius:10px;padding:.75rem 1rem;">
+          <div style="font-size:.7rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Horaire</div>
+          <div style="font-weight:700;font-size:.88rem;margin-top:.2rem;">${sess.start_time} → ${sess.end_time}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div style="background:#f8fafc;border-radius:10px;padding:.75rem 1rem;">
+          <div style="font-size:.7rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Type / Statut</div>
+          <div style="font-weight:700;font-size:.88rem;margin-top:.2rem;">${TYPE_LABELS2[sess.session_type]||sess.session_type} · ${STATUS_LABELS2[sess.status]||sess.status}</div>
+        </div>
+      </div>`;
+
+    const modal = new bootstrap.Modal(document.getElementById('detailsModal'));
+    modal.show();
+
+    document.getElementById('detailsStats').innerHTML =
+      `<div class="col-12 text-center text-muted-sm" style="font-size:.8rem;"><span class="spinner-sm me-1"></span> Chargement des présences...</div>`;
+    document.getElementById('detailsTabContent').innerHTML = '';
+
+    // Single call to full-attendance — returns every student in the class with computed status
+    const data = await apiFetch(`/sessions/instances/${id}/full-attendance`);
+    if (!data) {
+      document.getElementById('detailsStats').innerHTML =
+        `<div class="col-12 text-center text-muted-sm">Impossible de charger les données.</div>`;
+      return;
+    }
+
+    // Treat "Not scanned" (active session) same as Absent for display purposes
+    _detailsAttendance = (data.attendance || []).map(r => ({
+      ...r,
+      student_name: r.student_name,
+      status: (r.status === 'Not scanned') ? 'Absent' : r.status,
+    }));
+
+    const stats        = data.stats || {};
+    const presentCount = stats.present    || 0;
+    const lateCount    = stats.late       || 0;
+    const absentCount  = (stats.absent || 0) + (stats.not_scanned || 0);
+    const totalCount   = stats.total      || 0;
+    const pct          = stats.attendance_rate || 0;
+    const barColor     = pct >= 80 ? '#16a34a' : pct >= 60 ? '#d97706' : '#dc2626';
+
+    document.getElementById('tabCountPresent').textContent = presentCount;
+    document.getElementById('tabCountLate').textContent    = lateCount;
+    document.getElementById('tabCountAbsent').textContent  = absentCount;
+
+    document.getElementById('detailsStats').innerHTML = `
+      <div class="col-3">
+        <div style="background:#f0fdf4;border-radius:10px;padding:.75rem;text-align:center;">
+          <div style="font-size:1.6rem;font-weight:800;color:#16a34a;">${presentCount}</div>
+          <div style="font-size:.72rem;color:#64748b;font-weight:600;">Présents</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div style="background:#fffbeb;border-radius:10px;padding:.75rem;text-align:center;">
+          <div style="font-size:1.6rem;font-weight:800;color:#d97706;">${lateCount}</div>
+          <div style="font-size:.72rem;color:#64748b;font-weight:600;">Retards</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div style="background:#fef2f2;border-radius:10px;padding:.75rem;text-align:center;">
+          <div style="font-size:1.6rem;font-weight:800;color:#dc2626;">${absentCount}</div>
+          <div style="font-size:.72rem;color:#64748b;font-weight:600;">Absents</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div style="background:#f8fafc;border-radius:10px;padding:.75rem;text-align:center;">
+          <div style="font-size:1.6rem;font-weight:800;color:#1d4ed8;">${totalCount}</div>
+          <div style="font-size:.72rem;color:#64748b;font-weight:600;">Total classe</div>
+        </div>
+      </div>
+      <div class="col-12 mt-2">
+        <div class="d-flex justify-content-between mb-1">
+          <span style="font-size:.75rem;color:#64748b;">Taux de présence</span>
+          <span style="font-size:.82rem;font-weight:700;color:${barColor};">${pct}%</span>
+        </div>
+        <div style="height:8px;background:#e2e8f0;border-radius:4px;">
+          <div style="width:${pct}%;height:100%;background:${barColor};border-radius:4px;transition:width .4s;"></div>
+        </div>
+      </div>`;
+
+    // Reset tabs
+    document.querySelectorAll('#detailsTabs .nav-link').forEach(b => b.classList.remove('active'));
+    document.querySelector('#detailsTabs [data-tab="present"]').classList.add('active');
+    renderAttTab('present');
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('#detailsTabs .nav-link').forEach(b => b.classList.remove('active'));
+    document.querySelector(`#detailsTabs [data-tab="${tab}"]`).classList.add('active');
+    renderAttTab(tab);
+  }
+
+  function renderAttTab(tab) {
+    const colors = {present:'#16a34a', late:'#d97706', absent:'#dc2626'};
+    const icons  = {present:'bi-check-circle-fill', late:'bi-clock-fill', absent:'bi-x-circle-fill'};
+    const labels = {present:'Aucun étudiant présent', late:'Aucun retard', absent:'Tous les étudiants étaient présents !'};
+    const color  = colors[tab];
+    const icon   = icons[tab];
+
+    let list;
+    if (tab === 'absent') {
+      list = _detailsAttendance.filter(r => (r.status||'').toLowerCase() === 'absent');
+    } else if (tab === 'late') {
+      list = _detailsAttendance.filter(r => { const s = (r.status||'').toLowerCase(); return s === 'late' || s === 'retard'; });
+    } else {
+      list = _detailsAttendance.filter(r => (r.status||'').toLowerCase() === 'present');
+    }
+
+    const cont = document.getElementById('detailsTabContent');
+    if (!list.length) {
+      cont.innerHTML = `<div class="text-center text-muted-sm py-3"><i class="bi ${icon} me-1" style="color:${color};"></i>${labels[tab]}</div>`;
+      return;
+    }
+    cont.innerHTML = `<div class="table-wrapper"><table class="table">
+      <thead><tr><th>Étudiant</th><th>Heure de scan</th><th>Statut</th></tr></thead>
+      <tbody>${list.map(r => `<tr>
+        <td style="font-size:.85rem;font-weight:500;">${r.student_name||'—'}</td>
+        <td class="text-muted-sm">${r.time ? String(r.time).slice(0,5) : '—'}</td>
+        <td><span style="background:${color}20;color:${color};padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;">
+          <i class="bi ${icon} me-1"></i>${r.status}</span></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  async function generateSessions() {
+    const from    = document.getElementById('genFrom').value;
+    const to      = document.getElementById('genTo').value;
+    const classId = parseInt(document.getElementById('genClass').value) || null;
+    if (!from || !to) { alert('Sélectionnez les dates de début et de fin.'); return; }
+    const btn = document.getElementById('genBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-sm me-1"></span> Génération...';
+    const payload = { start_date: from, end_date: to };
+    if (classId) payload.class_id = classId;
+    const data = await apiFetch('/sessions/generate', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    btn.disabled = false; btn.innerHTML = '<i class="bi bi-magic me-1"></i> Générer';
+    const el = document.getElementById('genResult');
+    el.style.display = 'block';
+    if (data?.message) {
+      el.className = 'result-box success'; el.textContent = data.message;
+      await loadSessions();
+    } else {
+      el.className = 'result-box error'; el.textContent = data?.detail || 'Erreur.';
+    }
+  }
+
+  function showSesError(msg) {
+    const el = document.getElementById('sesFormError');
+    el.textContent = msg; el.style.display = 'block';
+  }
+
+  // ── Cancel session ──────────────────────────────────────────
+  function openCancelModal(id) {
+    document.getElementById('cancelSessionId').value = id;
+    document.getElementById('cancelReason').value    = '';
+    document.getElementById('cancelError').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('cancelModal')).show();
+  }
+
+  async function confirmCancel() {
+    const id     = document.getElementById('cancelSessionId').value;
+    const reason = document.getElementById('cancelReason').value.trim();
+    if (!reason) {
+      const el = document.getElementById('cancelError');
+      el.textContent = 'La raison est obligatoire.'; el.style.display = 'block'; return;
+    }
+    const btn = document.getElementById('cancelBtn');
+    btn.disabled = true; btn.textContent = 'Annulation...';
+    const data = await apiFetch(`/sessions/instances/${id}/cancel`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ reason })
+    });
+    btn.disabled = false; btn.innerHTML = '<i class="bi bi-slash-circle me-1"></i> Confirmer l\'annulation';
+    if (data?.message) {
+      bootstrap.Modal.getInstance(document.getElementById('cancelModal'))?.hide();
+      await loadSessions();
+    } else {
+      const el = document.getElementById('cancelError');
+      el.textContent = data?.detail || 'Erreur lors de l\'annulation.'; el.style.display = 'block';
+    }
+  }
+
+  // ── Vacation banner ──────────────────────────────────────────
+  async function checkVacation() {
+    const data = await apiFetch('/vacations/current');
+    const vac  = data?.vacation;
+    const banner = document.getElementById('vacationBanner');
+    if (vac) {
+      document.getElementById('vacationBannerText').innerHTML =
+        `<strong>Semaine de vacances :</strong> ${vac.title} (${vac.start_date} → ${vac.end_date}). La création de séances est bloquée.`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  document.getElementById('dateFrom').addEventListener('change', loadSessions);
+  document.getElementById('dateTo').addEventListener('change', loadSessions);
+  document.getElementById('classFilter').addEventListener('change', loadSessions);
+  document.getElementById('statusFilter').addEventListener('change', loadSessions);
+  document.getElementById('typeFilter').addEventListener('change', loadSessions);
+
+  loadClassDropdowns().then(() => loadSessions());
+  checkVacation();
+</script>
+</body>
+</html>

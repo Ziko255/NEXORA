@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Profil — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- Student Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge" style="background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.4);color:#6ee7b7;">
+        <i class="bi bi-person-badge-fill me-1"></i>Étudiant
+      </div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Espace Étudiant</div>
+    </div>
+
+    <ul class="sidebar-nav">
+      <li class="nav-label">Mon espace</li>
+      <li class="nav-item">
+        <a href="student-dashboard.html" class="nav-link">
+          <i class="bi bi-speedometer2"></i> Tableau de bord
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="student-subjects.html" class="nav-link">
+          <i class="bi bi-book"></i> Mes Matières
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="student-schedule.html" class="nav-link">
+          <i class="bi bi-calendar3-week"></i> Emploi du temps
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="student-profile.html" class="nav-link active">
+          <i class="bi bi-person-circle"></i> Mon profil
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="studentLogout()">
+        <i class="bi bi-box-arrow-left"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle">
+          <i class="bi bi-list"></i>
+        </button>
+        <h1 class="page-title">Mon Profil</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <div class="row g-3 justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+
+          <!-- Profile Card -->
+          <div class="card mb-3">
+            <div class="card-body text-center" style="padding:2rem 2rem 1.5rem;">
+
+              <!-- Avatar -->
+              <div style="position:relative;display:inline-block;margin-bottom:1rem;">
+                <div id="profileAvatarWrap" style="width:90px;height:90px;border-radius:50%;overflow:hidden;margin:0 auto;box-shadow:0 6px 20px rgba(37,99,235,0.3);">
+                  <div id="profileAvatar" style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;">?</div>
+                </div>
+                <label for="avatarInput" style="position:absolute;bottom:0;right:0;width:26px;height:26px;border-radius:50%;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2);" title="Changer la photo">
+                  <i class="bi bi-camera-fill" style="font-size:.65rem;"></i>
+                </label>
+                <input type="file" id="avatarInput" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="uploadAvatar(this)" />
+              </div>
+
+              <h2 id="profileName" style="font-size:1.3rem;font-weight:800;margin-bottom:.25rem;">—</h2>
+              <div id="profileCategory" class="mb-2">—</div>
+              <div id="avatarMsg" style="font-size:.75rem;min-height:1.2rem;"></div>
+
+              <hr style="border-color:var(--border);margin-top:.75rem;" />
+
+              <div class="text-start" style="max-width:320px;margin:0 auto;">
+                <div class="d-flex align-items-center gap-3 mb-2">
+                  <div style="width:32px;height:32px;border-radius:8px;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="bi bi-envelope-fill" style="font-size:.85rem;"></i></div>
+                  <div><div class="text-muted-sm" style="font-size:.72rem;">Email</div><div style="font-size:.88rem;font-weight:600;" id="profileEmail">—</div></div>
+                </div>
+                <div class="d-flex align-items-center gap-3 mb-2">
+                  <div style="width:32px;height:32px;border-radius:8px;background:#f0fdf4;color:#16a34a;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="bi bi-bookmark-fill" style="font-size:.85rem;"></i></div>
+                  <div><div class="text-muted-sm" style="font-size:.72rem;">Filière</div><div style="font-size:.88rem;font-weight:600;" id="profileCategoryText">—</div></div>
+                </div>
+              </div>
+
+              <hr style="border-color:var(--border);" />
+              <div class="row g-2 text-center">
+                <div class="col-4"><div style="font-size:1.3rem;font-weight:800;color:var(--primary);" id="profilePresent">—</div><div class="text-muted-sm" style="font-size:.72rem;">Présences</div></div>
+                <div class="col-4"><div style="font-size:1.3rem;font-weight:800;color:#dc2626;" id="profileAbsent">—</div><div class="text-muted-sm" style="font-size:.72rem;">Absences</div></div>
+                <div class="col-4"><div style="font-size:1.3rem;font-weight:800;color:#d97706;" id="profileRetard">—</div><div class="text-muted-sm" style="font-size:.72rem;">Retards</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Edit Info -->
+          <div class="card mb-3">
+            <div class="card-header"><span class="card-title"><i class="bi bi-pencil-fill me-2" style="color:var(--primary);"></i>Modifier les informations</span></div>
+            <div class="card-body">
+              <div class="mb-2"><label class="form-label" style="font-size:.8rem;">Email</label><input type="email" id="editEmail" class="form-control form-control-sm" /></div>
+              <div id="editInfoMsg" class="mb-2" style="font-size:.78rem;min-height:1.2rem;"></div>
+              <button class="btn btn-primary btn-sm" onclick="saveInfo()"><i class="bi bi-save me-1"></i>Enregistrer</button>
+            </div>
+          </div>
+
+          <!-- Change Password -->
+          <div class="card">
+            <div class="card-header"><span class="card-title"><i class="bi bi-lock-fill me-2 text-warning"></i>Changer le mot de passe</span></div>
+            <div class="card-body">
+              <div class="mb-2"><label class="form-label" style="font-size:.8rem;">Mot de passe actuel</label><input type="password" id="pwdCurrent" class="form-control form-control-sm" /></div>
+              <div class="mb-2"><label class="form-label" style="font-size:.8rem;">Nouveau mot de passe</label><input type="password" id="pwdNew" class="form-control form-control-sm" /></div>
+              <div class="mb-3"><label class="form-label" style="font-size:.8rem;">Confirmer</label><input type="password" id="pwdConfirm" class="form-control form-control-sm" /></div>
+              <div id="pwdMsg" class="mb-2" style="font-size:.78rem;min-height:1.2rem;"></div>
+              <button class="btn btn-warning btn-sm" onclick="changePassword()"><i class="bi bi-shield-lock me-1"></i>Mettre à jour</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireStudentAuth();
+
+  const studentId = parseInt(sessionStorage.getItem('student_id'));
+
+  function renderProfile(p) {
+    const name = p.fullname || `${p.first_name||''} ${p.last_name||''}`.trim() || 'Étudiant';
+    document.getElementById('profileName').textContent  = name;
+    document.getElementById('profileEmail').textContent = p.email || '—';
+    document.getElementById('editEmail').value          = p.email || '';
+
+    const cat  = p.category || sessionStorage.getItem('student_category') || '';
+    const catBadge = document.getElementById('profileCategory');
+    const catText  = document.getElementById('profileCategoryText');
+    if (cat === 'DAI') {
+      catBadge.innerHTML  = `<span class="badge-dai">DAI</span>`;
+      catText.textContent = 'Développement et Informatique';
+    } else if (cat === 'PME') {
+      catBadge.innerHTML  = `<span class="badge-pme">PME</span>`;
+      catText.textContent = 'Petites et Moyennes Entreprises';
+    }
+
+    const avatarEl = document.getElementById('profileAvatar');
+    if (p.avatar_url) {
+      avatarEl.innerHTML = `<img src="${p.avatar_url}" style="width:90px;height:90px;object-fit:cover;border-radius:50%;" />`;
+      avatarEl.style.background = 'none';
+    } else {
+      avatarEl.textContent = getInitials(name);
+      avatarEl.style.background = 'linear-gradient(135deg,#2563eb,#1d4ed8)';
+    }
+  }
+
+  async function loadProfile() {
+    const data = await apiFetch(`/profile/student/${studentId}`);
+    if (data?.profile) renderProfile(data.profile);
+    else {
+      // Fallback to sessionStorage values
+      renderProfile({
+        fullname: sessionStorage.getItem('student_name'),
+        email:    sessionStorage.getItem('student_email'),
+        category: sessionStorage.getItem('student_category'),
+      });
+    }
+  }
+
+  async function loadStats() {
+    const data  = await apiFetch(`/students/${studentId}/session-stats`);
+    const stats = data?.stats || {};
+    document.getElementById('profilePresent').textContent = (stats.present ?? 0) + (stats.late ?? 0);
+    document.getElementById('profileAbsent').textContent  = stats.absent  ?? '—';
+    document.getElementById('profileRetard').textContent  = stats.late    ?? '—';
+  }
+
+  async function uploadAvatar(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const msgEl = document.getElementById('avatarMsg');
+    msgEl.style.color = '#64748b'; msgEl.textContent = 'Téléchargement en cours...';
+    const fd = new FormData();
+    fd.append('file', file);
+    const data = await apiFetch(`/profile/student/${studentId}/avatar`, { method: 'POST', body: fd });
+    if (data?.avatar_url) {
+      const avatarEl = document.getElementById('profileAvatar');
+      avatarEl.innerHTML = `<img src="${data.avatar_url}?t=${Date.now()}" style="width:90px;height:90px;object-fit:cover;border-radius:50%;" />`;
+      avatarEl.style.background = 'none';
+      msgEl.style.color = '#16a34a'; msgEl.textContent = 'Photo mise à jour !';
+    } else {
+      msgEl.style.color = '#dc2626'; msgEl.textContent = data?.detail || 'Erreur lors du téléchargement.';
+    }
+    input.value = '';
+  }
+
+  async function saveInfo() {
+    const email  = document.getElementById('editEmail').value.trim();
+    const msgEl  = document.getElementById('editInfoMsg');
+    if (!email) { msgEl.style.color='#dc2626'; msgEl.textContent='Email obligatoire.'; return; }
+    const data = await apiFetch(`/profile/student/${studentId}`, {
+      method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ email })
+    });
+    if (data?.profile) {
+      renderProfile(data.profile);
+      sessionStorage.setItem('student_email', data.profile.email);
+      msgEl.style.color = '#16a34a'; msgEl.textContent = 'Email mis à jour !';
+    } else {
+      msgEl.style.color = '#dc2626'; msgEl.textContent = data?.detail || 'Erreur.';
+    }
+  }
+
+  async function changePassword() {
+    const msgEl   = document.getElementById('pwdMsg');
+    const current = document.getElementById('pwdCurrent').value;
+    const newPwd  = document.getElementById('pwdNew').value;
+    const confirm = document.getElementById('pwdConfirm').value;
+    if (!current || !newPwd) { msgEl.style.color='#dc2626'; msgEl.textContent='Remplissez tous les champs.'; return; }
+    if (newPwd !== confirm)  { msgEl.style.color='#dc2626'; msgEl.textContent='Les mots de passe ne correspondent pas.'; return; }
+    if (newPwd.length < 6)   { msgEl.style.color='#dc2626'; msgEl.textContent='Minimum 6 caractères.'; return; }
+    const data = await apiFetch(`/profile/student/${studentId}/password`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ current_password: current, new_password: newPwd })
+    });
+    if (data?.message) {
+      msgEl.style.color = '#16a34a'; msgEl.textContent = 'Mot de passe mis à jour !';
+      ['pwdCurrent','pwdNew','pwdConfirm'].forEach(id => document.getElementById(id).value = '');
+    } else {
+      msgEl.style.color = '#dc2626'; msgEl.textContent = data?.detail || 'Erreur — vérifiez votre mot de passe actuel.';
+    }
+  }
+
+  loadProfile();
+  loadStats();
+</script>
+
+</body>
+</html>

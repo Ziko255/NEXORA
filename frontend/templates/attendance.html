@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Présences — Sessions du jour</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge"><i class="bi bi-shield-fill me-1"></i>Administration</div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Academic Management</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Navigation</li>
+      <li class="nav-item"><a href="dashboard.html"     class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="students.html"      class="nav-link"><i class="bi bi-people"></i> Étudiants</a></li>
+      <li class="nav-item"><a href="attendance.html"    class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="scan.html"          class="nav-link"><i class="bi bi-camera"></i> Reconnaissance</a></li>
+      <li class="nav-label">Académique</li>
+      <li class="nav-item"><a href="admin-subjects.html"       class="nav-link"><i class="bi bi-book"></i> Matières</a></li>
+      <li class="nav-item"><a href="admin-schedule.html"       class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="admin-sessions.html"       class="nav-link"><i class="bi bi-play-circle"></i> Sessions</a></li>
+      <li class="nav-item"><a href="admin-justifications.html" class="nav-link"><i class="bi bi-file-earmark-check"></i> Justifications</a></li>
+      <li class="nav-item"><a href="admin-vacations.html"     class="nav-link"><i class="bi bi-umbrella"></i> Vacances</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="logout()">
+        <i class="bi bi-box-arrow-left"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <div>
+          <h1 class="page-title" data-i18n="attendance.title">Présences — Sessions du jour</h1>
+        </div>
+      </div>
+      <div class="topbar-right d-flex gap-2">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <span class="text-muted-sm d-none d-sm-inline" id="todayDateLabel"></span>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Date navigation -->
+      <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+        <button class="btn btn-sm btn-outline-secondary" onclick="changeDay(-1)">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <input type="date" id="datePickerInput" class="form-control form-control-sm" style="width:175px;" />
+        <button class="btn btn-sm btn-outline-secondary" onclick="changeDay(1)">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-primary" onclick="goToToday()">
+          <i class="bi bi-calendar-check me-1"></i>Aujourd'hui
+        </button>
+        <span class="text-muted-sm ms-1" id="dateDayLabel"></span>
+      </div>
+
+      <!-- KPI row -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card" style="cursor:pointer;" onclick="filterByStatus('')">
+            <div class="stat-icon blue"><i class="bi bi-calendar3-event-fill"></i></div>
+            <div>
+              <div class="stat-value" id="kpiSessions">—</div>
+              <div class="stat-label" data-i18n="attendance.sessions_today">Sessions aujourd'hui</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card" style="cursor:pointer;" onclick="filterByStatus('active')">
+            <div class="stat-icon" style="background:#f0fdf4;color:#16a34a;"><i class="bi bi-play-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="kpiActive">—</div>
+              <div class="stat-label" data-i18n="attendance.in_progress">En cours</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="kpiPresent">—</div>
+              <div class="stat-label" data-i18n="attendance.present_total">Présents (total)</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="kpiAbsent">—</div>
+              <div class="stat-label" data-i18n="attendance.absent_total">Absents (total)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter bar -->
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-sm-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 ps-0"
+                  data-i18n-placeholder="attendance.search_placeholder"
+                  placeholder="Rechercher matière, classe, prof..." />
+              </div>
+            </div>
+            <div class="col-6 col-sm-2">
+              <select id="classFilterSel" class="form-select form-select-sm">
+                <option value="">Toutes les classes</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-2">
+              <select id="statusFilterSel" class="form-select form-select-sm">
+                <option value="" data-i18n="common.all_statuses">Tous les statuts</option>
+                <option value="active" data-i18n="session_status.active">En cours</option>
+                <option value="upcoming" data-i18n="session_status.upcoming">À venir</option>
+                <option value="ended" data-i18n="session_status.ended">Terminée</option>
+                <option value="closed" data-i18n="session_status.closed">Fermée</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-4 text-sm-end">
+              <span class="text-muted-sm" id="sessionCount">0 session(s)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sessions grid -->
+      <div id="sessionsGrid" class="row g-3">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <div class="empty-state">
+                <i class="bi bi-hourglass-split"></i>
+                <p>Chargement des sessions...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Reset confirmation modal -->
+<div class="modal fade" id="resetModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i><span data-i18n="attendance.reset_title">Réinitialiser les présences</span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Cette action va <strong>supprimer définitivement</strong> toutes les données de présence et les justifications.</p>
+        <p class="text-muted-sm">Les étudiants, professeurs, matières et emplois du temps ne seront pas affectés.</p>
+        <div class="alert alert-warning py-2 mb-0" style="font-size:.83rem;">
+          <i class="bi bi-shield-exclamation me-1"></i>
+          Cette opération est irréversible.
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="common.cancel">Annuler</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="doReset()">
+          <i class="bi bi-trash3 me-1"></i><span data-i18n="attendance.reset_btn">Confirmer la réinitialisation</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireAuth();
+
+  let allSessions = [];
+  let selectedDate = new Date().toISOString().slice(0,10);
+  const resetModal = new bootstrap.Modal(document.getElementById('resetModal'));
+
+  /* ---- Date helpers ---- */
+  function todayStr() { return new Date().toISOString().slice(0,10); }
+
+  function updateDateUI() {
+    document.getElementById('datePickerInput').value = selectedDate;
+    const d = new Date(selectedDate + 'T00:00:00');
+    document.getElementById('dateDayLabel').textContent = d.toLocaleDateString('fr-FR', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+    document.getElementById('todayDateLabel').textContent =
+      selectedDate === todayStr() ? 'Aujourd\'hui' : '';
+  }
+
+  function changeDay(delta) {
+    const d = new Date(selectedDate + 'T00:00:00');
+    d.setDate(d.getDate() + delta);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    selectedDate = `${y}-${m}-${day}`;
+    updateDateUI();
+    loadData();
+  }
+
+  function goToToday() {
+    selectedDate = todayStr();
+    updateDateUI();
+    loadData();
+  }
+
+  document.getElementById('datePickerInput').addEventListener('change', function() {
+    selectedDate = this.value;
+    updateDateUI();
+    loadData();
+  });
+
+  /* ---- Load ---- */
+  async function loadData() {
+    const isToday = selectedDate === todayStr();
+
+    if (isToday) {
+      // Today: use today-overview (has live counts including virtual absences)
+      const data    = await apiFetch('/sessions/today-overview');
+      const clsData = await apiFetch('/sessions/classes-list');
+      allSessions = (data?.sessions || []).map(s => ({
+        ...s,
+        id:          s.session_id,
+        absent:      (s.absent || 0) + (s.not_scanned || 0),
+        not_scanned: 0,
+      }));
+      populateClassFilter(clsData?.classes || [], allSessions);
+    } else {
+      // Other date: fetch sessions for that day, then lazy-load counts
+      const data    = await apiFetch(`/sessions/instances?date_from=${selectedDate}&date_to=${selectedDate}`);
+      const clsData = await apiFetch('/sessions/classes-list');
+      allSessions = (data?.sessions || []).map(s => ({
+        ...s,
+        session_id:    s.id,
+        total_students: 0,
+        present:        0,
+        late:           0,
+        absent:         0,
+        not_scanned:    0,
+      }));
+      populateClassFilter(clsData?.classes || [], allSessions);
+      renderKPIs();
+      applyFilters();
+      loadAttCountsForDate();
+      return;
+    }
+
+    renderKPIs();
+    applyFilters();
+  }
+
+  function populateClassFilter(apiClasses, sessions) {
+    // Build from API classes; fall back to extracting unique classes from sessions
+    let classes = apiClasses.length ? apiClasses
+      : [...new Map(sessions.map(s => [s.class_id, {id: s.class_id, name: s.class_name}])).values()]
+          .sort((a,b) => a.name.localeCompare(b.name));
+    const sel = document.getElementById('classFilterSel');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Toutes les classes</option>';
+    classes.forEach(c => { sel.innerHTML += `<option value="${c.id}">${c.name}</option>`; });
+    if (cur) sel.value = cur;
+  }
+
+  /* ---- Lazy-load attendance counts for non-today dates ---- */
+  async function loadAttCountsForDate() {
+    for (const s of allSessions) {
+      const data = await apiFetch(`/sessions/instances/${s.id}/full-attendance`);
+      if (!data?.attendance) continue;
+      const att = data.attendance;
+      s.present = att.filter(r => (r.status||'').toLowerCase() === 'present').length;
+      s.late    = att.filter(r => { const st = (r.status||'').toLowerCase(); return st === 'retard' || st === 'late'; }).length;
+      s.absent  = att.filter(r => { const st = (r.status||'').toLowerCase(); return st === 'absent' || st === 'not scanned'; }).length;
+      s.not_scanned    = 0;
+      s.total_students = att.length || s.total_students;
+    }
+    renderKPIs();
+    applyFilters();
+  }
+
+  /* ---- KPIs ---- */
+  function renderKPIs() {
+    document.getElementById('kpiSessions').textContent = allSessions.length;
+    document.getElementById('kpiActive').textContent   = allSessions.filter(s => s.status === 'active').length;
+    document.getElementById('kpiPresent').textContent  = allSessions.reduce((sum, s) => sum + (s.present || 0) + (s.late || 0), 0);
+    document.getElementById('kpiAbsent').textContent   = allSessions.reduce((sum, s) => sum + (s.absent || 0), 0);
+  }
+
+  /* ---- Filters ---- */
+  function filterByStatus(val) {
+    document.getElementById('statusFilterSel').value = val;
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q      = document.getElementById('searchInput').value.toLowerCase();
+    const clsId  = parseInt(document.getElementById('classFilterSel').value) || 0;
+    const status = document.getElementById('statusFilterSel').value;
+
+    const filtered = allSessions.filter(s => {
+      const text = `${s.class_name} ${s.subject_name} ${s.professor_name}`.toLowerCase();
+      return (!q      || text.includes(q))
+          && (!clsId  || s.class_id === clsId)
+          && (!status || s.status   === status);
+    });
+
+    document.getElementById('sessionCount').textContent = `${filtered.length} session(s)`;
+    renderGrid(filtered);
+  }
+
+  /* ---- Render session cards ---- */
+  function renderGrid(sessions) {
+    const grid = document.getElementById('sessionsGrid');
+
+    if (sessions.length === 0) {
+      grid.innerHTML = `
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <div class="empty-state">
+                <i class="bi bi-calendar-x"></i>
+                <p>${t('attendance.no_sessions')}</p>
+                <a href="admin-sessions.html" class="btn btn-sm btn-outline-primary mt-2">
+                  <i class="bi bi-plus-circle me-1"></i>${t('attendance.create_session')}
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = sessions.map(s => {
+      const cardClass = s.status === 'active'   ? 'active-now'
+                      : s.status === 'upcoming' ? 'session-upcoming'
+                      : s.status === 'ended'    ? 'session-ended'
+                      : 'session-closed';
+
+      const total   = s.total_students || 0;
+      const present = s.present        || 0;
+      const late    = s.late           || 0;
+      const absent  = s.absent         || 0;
+      const ns      = s.not_scanned    || 0;
+      const rate    = total ? Math.round((present + late) / total * 100) : 0;
+      const rateColor = rate >= 80 ? '#16a34a' : rate >= 60 ? '#d97706' : '#dc2626';
+
+      const clsBadge = s.class_name?.startsWith('DAI') ? 'badge-dai' : 'badge-pme';
+
+      return `
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="card session-card ${cardClass}" onclick="openSession(${s.session_id})">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="d-flex gap-2 flex-wrap">
+                  <span class="${clsBadge}">${s.class_name}</span>
+                  <span class="text-muted-sm">${s.start_time} – ${s.end_time}</span>
+                </div>
+                ${sessionStatusBadge(s.status)}
+              </div>
+
+              <div class="fw-bold mb-0" style="font-size:.93rem;">${s.subject_name}</div>
+              <div class="text-muted-sm mb-3">
+                <i class="bi bi-person-fill me-1"></i>${s.professor_name}
+              </div>
+
+              <!-- Attendance mini-stats -->
+              <div class="d-flex justify-content-between align-items-end mb-2">
+                <div class="sess-stat">
+                  <div class="sess-stat-val text-success">${present}</div>
+                  <div class="sess-stat-lbl">${t('attendance.present')}</div>
+                </div>
+                <div class="sess-stat">
+                  <div class="sess-stat-val text-warning">${late}</div>
+                  <div class="sess-stat-lbl">${t('attendance.late')}</div>
+                </div>
+                <div class="sess-stat">
+                  <div class="sess-stat-val text-danger">${absent}</div>
+                  <div class="sess-stat-lbl">${t('attendance.absent')}</div>
+                </div>
+                <div class="sess-stat">
+                  <div class="sess-stat-val" style="color:${rateColor};">${rate}%</div>
+                  <div class="sess-stat-lbl">${t('attendance.rate')}</div>
+                </div>
+              </div>
+
+              <!-- Progress bar -->
+              <div style="height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden;">
+                <div style="width:${rate}%;height:100%;background:${rateColor};border-radius:3px;transition:width .4s;"></div>
+              </div>
+            </div>
+            <div class="card-footer py-2 px-3 d-flex justify-content-between align-items-center">
+              <small class="text-muted-sm"><i class="bi bi-people-fill me-1"></i>${total} ${t('common.student_count')}</small>
+              <small style="color:var(--primary);font-weight:600;">${t('common.see_details')} <i class="bi bi-arrow-right"></i></small>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  /* ---- Navigate to session details ---- */
+  function openSession(sessionId) {
+    window.location.href = `session-details.html?id=${sessionId}`;
+  }
+
+  /* ---- Reset ---- */
+  function confirmReset() { resetModal.show(); }
+
+  async function doReset() {
+    resetModal.hide();
+    const token = sessionStorage.getItem('admin_token');
+    const res   = await apiFetch('/attendance/reset', {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res?.message) {
+      alert(res.message);
+      loadData();
+    }
+  }
+
+  /* ---- Event listeners ---- */
+  document.getElementById('searchInput').addEventListener('input', applyFilters);
+  document.getElementById('classFilterSel').addEventListener('change', applyFilters);
+  document.getElementById('statusFilterSel').addEventListener('change', applyFilters);
+
+  updateDateUI();
+  loadData();
+
+  document.addEventListener('i18n:changed', () => applyFilters());
+
+  /* Auto-refresh every 60 seconds only when viewing today */
+  setInterval(() => { if (selectedDate === todayStr()) loadData(); }, 60000);
+</script>
+
+</body>
+</html>

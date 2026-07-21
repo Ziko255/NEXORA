@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mes Étudiants — BTS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge" style="background:rgba(29,78,216,.2);border-color:rgba(29,78,216,.4);color:#93c5fd;">
+        <i class="bi bi-person-workspace me-1"></i>Professeur
+      </div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub" id="sidebarDept">Espace Professeur</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Mon espace</li>
+      <li class="nav-item"><a href="professor-dashboard.html"  class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="professor-students.html"   class="nav-link active"><i class="bi bi-people"></i> Mes Étudiants</a></li>
+      <li class="nav-item"><a href="professor-attendance.html" class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="professor-schedule.html"   class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="professor-profile.html"    class="nav-link"><i class="bi bi-person-circle"></i> Mon Profil</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="professorLogout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title" data-i18n="prof.my_students">Mes Étudiants</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Stats -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+            <div><div class="stat-value" id="statTotal">—</div><div class="stat-label" data-i18n="prof.stat_total">Total</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div><div class="stat-value" id="statGood">—</div><div class="stat-label" data-i18n="prof.good_att">Bonne assiduité</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div><div class="stat-value" id="statMedium">—</div><div class="stat-label" data-i18n="prof.to_watch">À surveiller</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-octagon-fill"></i></div>
+            <div><div class="stat-value" id="statRisk">—</div><div class="stat-label" data-i18n="prof.at_risk_label">À risque</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Class Tabs -->
+      <div id="classTabs" class="mb-3 d-flex flex-wrap gap-2"></div>
+
+      <!-- Filters -->
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-sm-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="Rechercher un étudiant..." data-i18n-placeholder="prof.search_student" />
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
+              <select id="riskFilter" class="form-select form-select-sm">
+                <option value="" data-i18n="prof.all_statuses">Tous les statuts</option>
+                <option value="good" data-i18n="prof.good_att">Bonne assiduité</option>
+                <option value="medium" data-i18n="prof.to_watch">À surveiller</option>
+                <option value="risk" data-i18n="prof.at_risk_label">À risque</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-3">
+              <select id="sortFilter" class="form-select form-select-sm">
+                <option value="name_asc" data-i18n="prof.sort_name_asc">Nom A→Z</option>
+                <option value="name_desc" data-i18n="prof.sort_name_desc">Nom Z→A</option>
+                <option value="rate_desc" data-i18n="prof.sort_rate_best">Taux ↓ (meilleur)</option>
+                <option value="rate_asc" data-i18n="prof.sort_rate_risk">Taux ↑ (à risque)</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-2 text-sm-end">
+              <span class="text-muted-sm" id="recordCount">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th data-i18n="prof.col_student">Étudiant</th>
+                  <th data-i18n="attendance.present">Présences</th>
+                  <th data-i18n="attendance.late">Retards</th>
+                  <th data-i18n="attendance.absent">Absences</th>
+                  <th data-i18n="attendance.rate">Taux présence</th>
+                  <th data-i18n="prof.col_status">Statut</th>
+                </tr>
+              </thead>
+              <tbody id="studentTable">
+                <tr><td colspan="6"><div class="empty-state"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireProfessorAuth();
+
+  const profId   = parseInt(sessionStorage.getItem('professor_id'));
+  const profDept = sessionStorage.getItem('professor_department') || '';
+  document.getElementById('sidebarDept').textContent = `Département ${profDept}`;
+
+  let tableData       = [];
+  let activeClass     = null;
+  let assignedClasses = [];
+
+  async function loadClasses() {
+    const data = await apiFetch(`/professors/${profId}/classes`);
+    assignedClasses = data?.classes || [];
+
+    // Fallback: if professor_classes table is empty, get dept classes directly
+    if (!assignedClasses.length && profDept) {
+      const clsData = await apiFetch('/sessions/classes-list');
+      const all = clsData?.classes || [];
+      assignedClasses = all.filter(c =>
+        c.department === profDept || c.name.startsWith(profDept)
+      );
+    }
+
+    renderClassTabs();
+    if (assignedClasses.length > 0) {
+      await loadStudentsForClass(assignedClasses[0].name);
+    } else {
+      document.getElementById('studentTable').innerHTML =
+        `<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i><p>${t('prof.no_class_dept')} ${profDept}</p></div></td></tr>`;
+    }
+  }
+
+  function renderClassTabs() {
+    document.getElementById('classTabs').innerHTML = assignedClasses.map(cls => `
+      <button class="btn btn-sm ${cls.name === activeClass ? 'btn-primary' : 'btn-outline-secondary'}"
+        onclick="loadStudentsForClass('${cls.name}')">
+        <i class="bi bi-people me-1"></i>${cls.name}
+        <span class="badge ${cls.name === activeClass ? 'bg-white text-primary' : 'bg-secondary'} ms-1">
+          ${cls.student_count}
+        </span>
+      </button>
+    `).join('');
+  }
+
+  async function loadStudentsForClass(className) {
+    activeClass = className;
+    renderClassTabs();
+
+    document.getElementById('studentTable').innerHTML =
+      `<tr><td colspan="6"><div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div></td></tr>`;
+
+    // Single endpoint — computes virtual absences for sessions not yet auto-closed
+    const statsData = await apiFetch(`/professors/${profId}/classes/${className}/student-stats`);
+    const students = statsData?.students || [];
+
+    tableData = students.map(s => {
+      const total   = s.total  || 0;
+      const present = s.present || 0;
+      const late    = s.late    || 0;
+      const absent  = s.absent  || 0;
+      const rate    = total ? Math.round((present + late) / total * 100) : 0;
+      const absRate = total ? Math.round(absent / total * 100) : 0;
+      const risk    = absRate >= 20 ? 'risk' : absRate >= 10 ? 'medium' : 'good';
+      return { ...s, present, late, absent, total, rate, absRate, risk };
+    });
+
+    const good   = tableData.filter(s => s.risk === 'good').length;
+    const medium = tableData.filter(s => s.risk === 'medium').length;
+    const riskN  = tableData.filter(s => s.risk === 'risk').length;
+    document.getElementById('statTotal').textContent  = tableData.length;
+    document.getElementById('statGood').textContent   = good;
+    document.getElementById('statMedium').textContent = medium;
+    document.getElementById('statRisk').textContent   = riskN;
+
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q    = document.getElementById('searchInput').value.toLowerCase();
+    const risk = document.getElementById('riskFilter').value;
+    const sort = document.getElementById('sortFilter').value;
+
+    let list = tableData.filter(s => {
+      const matchQ = !q    || s.fullname.toLowerCase().includes(q) || s.email.toLowerCase().includes(q);
+      const matchR = !risk || s.risk === risk;
+      return matchQ && matchR;
+    });
+
+    // Sort
+    list = list.slice().sort((a, b) => {
+      if (sort === 'name_asc')  return a.fullname.localeCompare(b.fullname);
+      if (sort === 'name_desc') return b.fullname.localeCompare(a.fullname);
+      if (sort === 'rate_desc') return b.rate - a.rate;
+      if (sort === 'rate_asc')  return a.rate - b.rate;
+      return 0;
+    });
+
+    document.getElementById('recordCount').textContent = `${list.length} ${t('common.student_count')}`;
+    const tbody = document.getElementById('studentTable');
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i><p>${t('prof.no_student')}</p></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(s => {
+      const riskBadge = s.risk === 'risk'
+        ? `<span style="background:#fef2f2;color:#dc2626;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-exclamation-triangle-fill me-1"></i>${t('prof.at_risk_label')}</span>`
+        : s.risk === 'medium'
+        ? `<span style="background:#fffbeb;color:#d97706;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-dash-circle-fill me-1"></i>${t('prof.to_watch')}</span>`
+        : `<span style="background:#f0fdf4;color:#16a34a;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>${t('prof.good_att')}</span>`;
+
+      const barColor = s.rate >= 80 ? '#16a34a' : s.rate >= 60 ? '#d97706' : '#dc2626';
+      return `<tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="emp-avatar">${getInitials(s.fullname)}</div>
+            <div>
+              <div style="font-size:.88rem;font-weight:500;">${s.fullname}</div>
+              <div class="text-muted-sm" style="font-size:.75rem;">${s.email}</div>
+            </div>
+          </div>
+        </td>
+        <td><span class="badge-present">${s.present + s.late}</span></td>
+        <td><span style="background:#fef9c3;color:#854d0e;padding:.15rem .5rem;border-radius:999px;font-size:.72rem;font-weight:600;">${s.late}</span></td>
+        <td><span class="badge-absent">${s.absent}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="flex:1;height:6px;background:#e2e8f0;border-radius:3px;">
+              <div style="width:${s.rate}%;height:100%;background:${barColor};border-radius:3px;"></div>
+            </div>
+            <span style="font-size:.78rem;font-weight:600;color:${barColor};min-width:32px;">${s.rate}%</span>
+          </div>
+        </td>
+        <td>${riskBadge}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('searchInput').addEventListener('input',  applyFilters);
+  document.getElementById('riskFilter').addEventListener('change', applyFilters);
+  document.getElementById('sortFilter').addEventListener('change', applyFilters);
+
+  document.addEventListener('i18n:changed', () => applyFilters());
+
+  loadClasses();
+
+  /* Refresh current class stats every 60s */
+  setInterval(() => { if (activeClass) loadStudentsForClass(activeClass); }, 60000);
+</script>
+</body>
+</html>

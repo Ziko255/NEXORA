@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Justifications — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge"><i class="bi bi-shield-fill me-1"></i>Administration</div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Academic Management</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Navigation</li>
+      <li class="nav-item"><a href="dashboard.html"    class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="students.html"     class="nav-link"><i class="bi bi-people"></i> Étudiants</a></li>
+      <li class="nav-item"><a href="attendance.html"   class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="scan.html"         class="nav-link"><i class="bi bi-camera"></i> Reconnaissance</a></li>
+      <li class="nav-label">Académique</li>
+      <li class="nav-item"><a href="admin-subjects.html"       class="nav-link"><i class="bi bi-book"></i> Matières</a></li>
+      <li class="nav-item"><a href="admin-schedule.html"       class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="admin-sessions.html"       class="nav-link"><i class="bi bi-play-circle"></i> Sessions</a></li>
+      <li class="nav-item"><a href="admin-justifications.html" class="nav-link active"><i class="bi bi-file-earmark-check"></i> Justifications</a></li>
+      <li class="nav-item"><a href="admin-vacations.html"     class="nav-link"><i class="bi bi-umbrella"></i> Vacances</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="logout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">Justifications d'absences</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Stats -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-file-earmark-text-fill"></i></div>
+            <div><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="bi bi-hourglass-split"></i></div>
+            <div><div class="stat-value" id="statPending">—</div><div class="stat-label">En attente</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div><div class="stat-value" id="statApproved">—</div><div class="stat-label">Approuvées</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+            <div><div class="stat-value" id="statRejected">—</div><div class="stat-label">Rejetées</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-sm-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="Rechercher étudiant, motif..." />
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
+              <select id="statusFilter" class="form-select form-select-sm">
+                <option value="">Tous les statuts</option>
+                <option value="pending">En attente</option>
+                <option value="approved">Approuvées</option>
+                <option value="rejected">Rejetées</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-3">
+              <select id="sortFilter" class="form-select form-select-sm">
+                <option value="date_desc">Plus récent</option>
+                <option value="date_asc">Plus ancien</option>
+                <option value="name_asc">Étudiant A→Z</option>
+                <option value="name_desc">Étudiant Z→A</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-2 text-sm-end">
+              <span class="text-muted-sm" id="recordCount">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Étudiant</th>
+                  <th>Absence</th>
+                  <th>Motif</th>
+                  <th>Fichier</th>
+                  <th>Statut</th>
+                  <th>Soumis le</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="justTable">
+                <tr><td colspan="7"><div class="empty-state"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-file-earmark-check me-2"></i>Réviser la justification</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <div class="text-muted-sm mb-1">Étudiant</div>
+            <div id="rvStudentName" class="fw-semibold"></div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted-sm mb-1">Absence du</div>
+            <div id="rvAbsenceDate"></div>
+          </div>
+          <div class="col-12">
+            <div class="text-muted-sm mb-1">Motif</div>
+            <div id="rvReason" class="p-2 bg-light rounded" style="font-size:.9rem;"></div>
+          </div>
+        </div>
+
+        <!-- File preview -->
+        <div id="rvFileSection" class="mb-3" style="display:none;">
+          <div class="text-muted-sm mb-1">Pièce jointe</div>
+          <div id="rvFilePreview"></div>
+        </div>
+
+        <!-- Reviewer comment -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Commentaire du réviseur <span class="text-muted-sm">(optionnel)</span></label>
+          <textarea id="rvComment" class="form-control" rows="2" placeholder="Ajouter un commentaire visible par l'étudiant..."></textarea>
+        </div>
+
+        <!-- Status display if already reviewed -->
+        <div id="rvAlreadyReviewed" style="display:none;" class="alert alert-secondary py-2"></div>
+      </div>
+      <div class="modal-footer" id="rvFooter">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
+        <button type="button" class="btn btn-sm btn-danger"  id="rvRejectBtn"  onclick="submitReview('rejected')"><i class="bi bi-x-circle me-1"></i>Rejeter</button>
+        <button type="button" class="btn btn-sm btn-success" id="rvApproveBtn" onclick="submitReview('approved')"><i class="bi bi-check-circle me-1"></i>Approuver</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireAuth();
+
+  const adminId = (() => {
+    try { return JSON.parse(atob((sessionStorage.getItem('admin_token')||'').split('.')[1]||'e30=')).sub || 0; } catch { return 0; }
+  })();
+
+  let allJustifications = [];
+  let currentJustId     = null;
+  const reviewModal     = new bootstrap.Modal(document.getElementById('reviewModal'));
+
+  async function loadJustifications() {
+    const statusVal = document.getElementById('statusFilter').value;
+    const url = statusVal ? `/justifications?status=${statusVal}` : '/justifications';
+    const data = await apiFetch(url);
+    allJustifications = data?.justifications || [];
+    updateStats();
+    applyFilters();
+  }
+
+  function updateStats() {
+    const total    = allJustifications.length;
+    const pending  = allJustifications.filter(j => j.status === 'pending').length;
+    const approved = allJustifications.filter(j => j.status === 'approved').length;
+    const rejected = allJustifications.filter(j => j.status === 'rejected').length;
+    document.getElementById('statTotal').textContent    = total;
+    document.getElementById('statPending').textContent  = pending;
+    document.getElementById('statApproved').textContent = approved;
+    document.getElementById('statRejected').textContent = rejected;
+  }
+
+  function applyFilters() {
+    const q    = document.getElementById('searchInput').value.toLowerCase();
+    const sort = document.getElementById('sortFilter').value;
+
+    let list = allJustifications.filter(j => {
+      if (!q) return true;
+      return (j.student_name || '').toLowerCase().includes(q)
+          || (j.reason       || '').toLowerCase().includes(q);
+    });
+
+    list = list.slice().sort((a, b) => {
+      if (sort === 'date_desc') return (b.created_at || '').localeCompare(a.created_at || '');
+      if (sort === 'date_asc')  return (a.created_at || '').localeCompare(b.created_at || '');
+      if (sort === 'name_asc')  return (a.student_name || '').localeCompare(b.student_name || '');
+      if (sort === 'name_desc') return (b.student_name || '').localeCompare(a.student_name || '');
+      return 0;
+    });
+
+    document.getElementById('recordCount').textContent = `${list.length} justification(s)`;
+    renderTable(list);
+  }
+
+  function renderTable(list) {
+    const tbody = document.getElementById('justTable');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="bi bi-inbox"></i><p>Aucune justification trouvée</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(j => {
+      const statusBadgeHtml = justStatusBadge(j.status);
+      const absDate = j.absence_date
+        ? `<span style="font-size:.83rem;">${j.absence_date}</span>${j.absence_time ? `<br><span class="text-muted-sm" style="font-size:.75rem;">${j.absence_time.slice(0,5)}</span>` : ''}`
+        : '<span class="text-muted-sm">—</span>';
+      const fileHtml = j.file_path
+        ? `<a href="#" onclick="previewFile(${j.id}, '${j.file_path}'); return false;" class="btn btn-xs btn-outline-secondary" title="${j.file_path}"><i class="bi bi-paperclip"></i></a>`
+        : '<span class="text-muted-sm">—</span>';
+      const reason = (j.reason || '').length > 60 ? j.reason.slice(0, 60) + '…' : (j.reason || '');
+      const created = (j.created_at || '').slice(0, 16).replace('T', ' ');
+      return `<tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="emp-avatar" style="width:32px;height:32px;font-size:.75rem;">${getInitials(j.student_name || '?')}</div>
+            <span style="font-size:.87rem;font-weight:500;">${j.student_name || '—'}</span>
+          </div>
+        </td>
+        <td>${absDate}</td>
+        <td style="max-width:200px;"><span class="text-muted-sm" style="font-size:.83rem;">${reason}</span></td>
+        <td>${fileHtml}</td>
+        <td>${statusBadgeHtml}</td>
+        <td><span class="text-muted-sm" style="font-size:.8rem;">${created}</span></td>
+        <td>
+          <button class="btn btn-xs btn-outline-primary" onclick="openReview(${j.id})" title="Voir">
+            <i class="bi bi-eye-fill"></i>
+          </button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function justStatusBadge(status) {
+    if (status === 'approved') return `<span style="background:#f0fdf4;color:#16a34a;padding:.2rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Approuvée</span>`;
+    if (status === 'rejected') return `<span style="background:#fef2f2;color:#dc2626;padding:.2rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-x-circle-fill me-1"></i>Rejetée</span>`;
+    return `<span style="background:#fffbeb;color:#d97706;padding:.2rem .55rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-hourglass-split me-1"></i>En attente</span>`;
+  }
+
+  async function openReview(justId) {
+    currentJustId = justId;
+    const j = allJustifications.find(x => x.id === justId);
+    if (!j) return;
+
+    document.getElementById('rvStudentName').textContent = j.student_name || '—';
+    document.getElementById('rvAbsenceDate').textContent =
+      (j.absence_date || '—') + (j.absence_time ? ` à ${j.absence_time.slice(0,5)}` : '');
+    document.getElementById('rvReason').textContent = j.reason || '—';
+    document.getElementById('rvComment').value = j.reviewer_comment || '';
+
+    // File preview
+    const fileSection = document.getElementById('rvFileSection');
+    if (j.file_path) {
+      fileSection.style.display = '';
+      const ext = (j.file_path.split('.').pop() || '').toLowerCase();
+      const fileUrl = fileUrlFor(j.id);
+      let previewHtml;
+      if (['jpg','jpeg','png','gif','webp'].includes(ext)) {
+        previewHtml = `<div class="border rounded p-2 text-center bg-light">
+          <img src="${fileUrl}" alt="justification" style="max-height:220px;max-width:100%;border-radius:4px;" onerror="this.style.display='none';this.nextElementSibling.style.display=''"/>
+          <div style="display:none;" class="text-muted-sm">Impossible de charger l'image</div>
+        </div>`;
+      } else {
+        const icon = ext === 'pdf' ? 'bi-file-earmark-pdf-fill text-danger' : 'bi-file-earmark-fill text-secondary';
+        previewHtml = `<a href="${fileUrl}" target="_blank" class="btn btn-outline-secondary btn-sm">
+          <i class="bi ${icon} me-2"></i>${j.file_path}
+          <i class="bi bi-box-arrow-up-right ms-2"></i>
+        </a>`;
+      }
+      document.getElementById('rvFilePreview').innerHTML = previewHtml;
+    } else {
+      fileSection.style.display = 'none';
+    }
+
+    // Already reviewed?
+    const alreadyDiv = document.getElementById('rvAlreadyReviewed');
+    const approveBtn = document.getElementById('rvApproveBtn');
+    const rejectBtn  = document.getElementById('rvRejectBtn');
+    if (j.status !== 'pending') {
+      alreadyDiv.style.display = '';
+      alreadyDiv.innerHTML = `Déjà révisée : <strong>${justStatusBadge(j.status)}</strong>
+        ${j.reviewed_at ? ` le ${j.reviewed_at.slice(0,10)}` : ''}
+        ${j.reviewer_comment ? `<br><span class="text-muted-sm">${j.reviewer_comment}</span>` : ''}`;
+      approveBtn.style.display = 'none';
+      rejectBtn.style.display  = 'none';
+    } else {
+      alreadyDiv.style.display = 'none';
+      approveBtn.style.display = '';
+      rejectBtn.style.display  = '';
+    }
+
+    reviewModal.show();
+  }
+
+  function fileUrlFor(justId) {
+    const token = sessionStorage.getItem('admin_token')
+               || sessionStorage.getItem('professor_token')
+               || sessionStorage.getItem('student_token') || '';
+    return `http://localhost:8000/justifications/${justId}/file?token=${encodeURIComponent(token)}`;
+  }
+
+  function previewFile(justId, filePath) {
+    window.open(fileUrlFor(justId), '_blank');
+  }
+
+  async function submitReview(newStatus) {
+    if (!currentJustId) return;
+    const comment = document.getElementById('rvComment').value.trim();
+
+    const approveBtn = document.getElementById('rvApproveBtn');
+    const rejectBtn  = document.getElementById('rvRejectBtn');
+    approveBtn.disabled = rejectBtn.disabled = true;
+
+    const result = await apiFetch(`/justifications/${currentJustId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        status:           newStatus,
+        reviewer_id:      adminId,
+        reviewer_type:    'admin',
+        reviewer_comment: comment || null,
+      }),
+    });
+
+    approveBtn.disabled = rejectBtn.disabled = false;
+
+    if (result?.justification) {
+      reviewModal.hide();
+      await loadJustifications();
+    } else {
+      alert('Erreur lors de la révision. Veuillez réessayer.');
+    }
+  }
+
+  document.getElementById('searchInput').addEventListener('input',  applyFilters);
+  document.getElementById('statusFilter').addEventListener('change', loadJustifications);
+  document.getElementById('sortFilter').addEventListener('change',   applyFilters);
+
+  // Sidebar toggle
+  document.getElementById('sidebarToggle')?.addEventListener('click', () => {
+    document.querySelector('.sidebar').classList.toggle('open');
+    document.getElementById('sidebarBackdrop').classList.toggle('show');
+  });
+  document.getElementById('sidebarBackdrop')?.addEventListener('click', () => {
+    document.querySelector('.sidebar').classList.remove('open');
+    document.getElementById('sidebarBackdrop').classList.remove('show');
+  });
+
+  loadJustifications();
+  setInterval(loadJustifications, 30000);
+</script>
+</body>
+</html>

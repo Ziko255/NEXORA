@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vacances — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge"><i class="bi bi-shield-fill me-1"></i>Administration</div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Academic Management</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Navigation</li>
+      <li class="nav-item"><a href="dashboard.html"    class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="students.html"     class="nav-link"><i class="bi bi-people"></i> Étudiants</a></li>
+      <li class="nav-item"><a href="attendance.html"   class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="scan.html"         class="nav-link"><i class="bi bi-camera"></i> Reconnaissance</a></li>
+      <li class="nav-label">Académique</li>
+      <li class="nav-item"><a href="admin-subjects.html"       class="nav-link"><i class="bi bi-book"></i> Matières</a></li>
+      <li class="nav-item"><a href="admin-schedule.html"       class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="admin-sessions.html"       class="nav-link"><i class="bi bi-play-circle"></i> Sessions</a></li>
+      <li class="nav-item"><a href="admin-justifications.html" class="nav-link"><i class="bi bi-file-earmark-check"></i> Justifications</a></li>
+      <li class="nav-item"><a href="admin-vacations.html"      class="nav-link active"><i class="bi bi-umbrella"></i> Vacances</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="logout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">Semaines de vacances</h1>
+      </div>
+      <div class="topbar-right d-flex gap-2">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Changer le thème"><i class="bi bi-sun-fill"></i></button>
+        <button class="btn btn-sm btn-primary" onclick="openAddModal()">
+          <i class="bi bi-plus-lg me-1"></i> Ajouter une vacation
+        </button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Current vacation alert -->
+      <div id="currentVacBanner" class="alert alert-warning align-items-center gap-3 mb-4" style="display:none;border-radius:12px;">
+        <i class="bi bi-umbrella-fill fs-4"></i>
+        <div id="currentVacText"></div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(217,119,6,.18);color:#d97706;"><i class="bi bi-umbrella"></i></div>
+            <div>
+              <div class="stat-value" id="statTotal">—</div>
+              <div class="stat-label">Total vacances</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(220,38,38,.12);color:#dc2626;"><i class="bi bi-calendar-x"></i></div>
+            <div>
+              <div class="stat-value" id="statUpcoming">—</div>
+              <div class="stat-label">À venir</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(22,163,74,.12);color:#16a34a;"><i class="bi bi-check-circle"></i></div>
+            <div>
+              <div class="stat-value" id="statPast">—</div>
+              <div class="stat-label">Terminées</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(99,102,241,.12);color:#6366f1;"><i class="bi bi-clock-history"></i></div>
+            <div>
+              <div class="stat-value" id="statDays">—</div>
+              <div class="stat-label">Jours bloqués</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Titre</th>
+                  <th>Date de début</th>
+                  <th>Date de fin</th>
+                  <th>Durée</th>
+                  <th>Description</th>
+                  <th>Statut</th>
+                  <th style="width:80px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="vacTable">
+                <tr><td colspan="7"><div class="empty-state"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Add Vacation Modal -->
+<div class="modal fade" id="vacModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-umbrella me-2 text-warning"></i>Ajouter une semaine de vacances</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Titre <span class="text-danger">*</span></label>
+          <input type="text" id="vacTitle" class="form-control" placeholder="Ex: Vacances de Noël 2025" />
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label">Date de début <span class="text-danger">*</span></label>
+            <input type="date" id="vacStart" class="form-control" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Date de fin <span class="text-danger">*</span></label>
+            <input type="date" id="vacEnd" class="form-control" />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Description (optionnelle)</label>
+          <textarea id="vacDesc" class="form-control" rows="2" placeholder="Remarques..."></textarea>
+        </div>
+        <div id="vacError" class="result-box error mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-primary btn-sm" id="vacSaveBtn" onclick="saveVacation()">
+          <i class="bi bi-plus-lg me-1"></i> Ajouter
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireAuth();
+
+  let allVacations = [];
+
+  async function loadVacations() {
+    const data = await apiFetch('/vacations');
+    allVacations = data?.vacations || [];
+    renderTable();
+    updateStats();
+    checkCurrentVacation();
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('vacTable');
+    if (!allVacations.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="bi bi-umbrella"></i><p>Aucune semaine de vacances configurée</p></div></td></tr>`;
+      return;
+    }
+    const today = new Date().toISOString().slice(0,10);
+    tbody.innerHTML = allVacations.map(v => {
+      const days = Math.ceil((new Date(v.end_date) - new Date(v.start_date)) / 86400000) + 1;
+      let statusBadge;
+      if (v.end_date < today) {
+        statusBadge = `<span class="badge bg-secondary">Terminée</span>`;
+      } else if (v.start_date <= today && v.end_date >= today) {
+        statusBadge = `<span class="badge bg-warning text-dark"><i class="bi bi-umbrella-fill me-1"></i>En cours</span>`;
+      } else {
+        statusBadge = `<span class="badge bg-info text-dark">À venir</span>`;
+      }
+      return `<tr>
+        <td style="font-weight:600;font-size:.88rem;">${v.title}</td>
+        <td class="text-muted-sm">${formatDate(v.start_date)}</td>
+        <td class="text-muted-sm">${formatDate(v.end_date)}</td>
+        <td class="text-muted-sm">${days} jour(s)</td>
+        <td class="text-muted-sm" style="font-size:.8rem;">${v.description || '—'}</td>
+        <td>${statusBadge}</td>
+        <td>
+          <button class="btn btn-xs btn-outline-danger" onclick="deleteVacation(${v.id})" title="Supprimer">
+            <i class="bi bi-trash3-fill"></i>
+          </button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function updateStats() {
+    const today = new Date().toISOString().slice(0,10);
+    const total    = allVacations.length;
+    const upcoming = allVacations.filter(v => v.start_date > today).length;
+    const past     = allVacations.filter(v => v.end_date < today).length;
+    const totalDays = allVacations.reduce((sum, v) => {
+      return sum + Math.ceil((new Date(v.end_date) - new Date(v.start_date)) / 86400000) + 1;
+    }, 0);
+    document.getElementById('statTotal').textContent    = total;
+    document.getElementById('statUpcoming').textContent = upcoming;
+    document.getElementById('statPast').textContent     = past;
+    document.getElementById('statDays').textContent     = totalDays;
+  }
+
+  async function checkCurrentVacation() {
+    const data = await apiFetch('/vacations/current');
+    const vac  = data?.vacation;
+    const banner = document.getElementById('currentVacBanner');
+    if (vac) {
+      document.getElementById('currentVacText').innerHTML =
+        `<strong>Vacances en cours :</strong> ${vac.title} — du ${formatDate(vac.start_date)} au ${formatDate(vac.end_date)}.<br>
+         <small>La création de séances et l'enregistrement des présences sont bloqués.</small>`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  function openAddModal() {
+    document.getElementById('vacTitle').value = '';
+    document.getElementById('vacStart').value = '';
+    document.getElementById('vacEnd').value   = '';
+    document.getElementById('vacDesc').value  = '';
+    document.getElementById('vacError').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('vacModal')).show();
+  }
+
+  async function saveVacation() {
+    const title = document.getElementById('vacTitle').value.trim();
+    const start = document.getElementById('vacStart').value;
+    const end   = document.getElementById('vacEnd').value;
+    const desc  = document.getElementById('vacDesc').value.trim();
+
+    const errEl = document.getElementById('vacError');
+    if (!title || !start || !end) {
+      errEl.textContent = 'Le titre et les dates sont obligatoires.'; errEl.style.display = 'block'; return;
+    }
+    if (start > end) {
+      errEl.textContent = 'La date de début doit être avant la date de fin.'; errEl.style.display = 'block'; return;
+    }
+
+    const btn = document.getElementById('vacSaveBtn');
+    btn.disabled = true; btn.textContent = 'Enregistrement...';
+    const data = await apiFetch('/vacations', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ title, start_date: start, end_date: end, description: desc || null })
+    });
+    btn.disabled = false; btn.innerHTML = '<i class="bi bi-plus-lg me-1"></i> Ajouter';
+
+    if (data?.vacation) {
+      bootstrap.Modal.getInstance(document.getElementById('vacModal'))?.hide();
+      await loadVacations();
+    } else {
+      errEl.textContent = data?.detail || 'Erreur lors de la création.'; errEl.style.display = 'block';
+    }
+  }
+
+  async function deleteVacation(id) {
+    if (!confirm('Supprimer cette semaine de vacances ?')) return;
+    const data = await apiFetch(`/vacations/${id}`, { method: 'DELETE' });
+    if (data?.message) await loadVacations();
+    else alert(data?.detail || 'Erreur.');
+  }
+
+  function formatDate(d) {
+    if (!d) return '—';
+    const [y, m, day] = d.split('-');
+    return `${day}/${m}/${y}`;
+  }
+
+  loadVacations();
+</script>
+</body>
+</html>

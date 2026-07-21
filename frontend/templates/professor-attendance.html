@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Présences — BTS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+  <style>
+    .att-row-present { background:rgba(16,185,129,.1); }
+    .att-row-late    { background:rgba(245,158,11,.1); }
+    .att-row-absent  { background:rgba(239,68,68,.08); }
+    .live-pulse { display:inline-block;width:8px;height:8px;background:#16a34a;border-radius:50%;animation:pulse 1.4s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge" style="background:rgba(29,78,216,.2);border-color:rgba(29,78,216,.4);color:#93c5fd;">
+        <i class="bi bi-person-workspace me-1"></i>Professeur
+      </div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub" id="sidebarDept">Espace Professeur</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Mon espace</li>
+      <li class="nav-item"><a href="professor-dashboard.html"  class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="professor-students.html"   class="nav-link"><i class="bi bi-people"></i> Mes Étudiants</a></li>
+      <li class="nav-item"><a href="professor-attendance.html" class="nav-link active"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="professor-schedule.html"   class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="professor-profile.html"    class="nav-link"><i class="bi bi-person-circle"></i> Mon Profil</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="professorLogout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title" data-i18n="prof.title_att">Mes Sessions &amp; Présences</h1>
+      </div>
+      <div class="topbar-right d-flex gap-2">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Live session panel -->
+      <div class="card mb-4" id="liveSessionCard">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span class="card-title">
+            <span class="live-pulse me-2"></span>
+            <span data-i18n="prof.live_session">Session en cours</span>
+          </span>
+          <div class="d-flex gap-2 align-items-center">
+            <span class="text-muted-sm" id="liveSessionInfo">Chargement...</span>
+          </div>
+        </div>
+        <div class="card-body p-0" id="liveSessionBody">
+          <div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div>
+        </div>
+      </div>
+
+      <!-- KPI row -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-calendar3-event-fill"></i></div>
+            <div><div class="stat-value" id="kpiSessions">—</div><div class="stat-label" data-i18n="prof.kpi_total">Mes sessions</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#f0fdf4;color:#16a34a;"><i class="bi bi-play-circle-fill"></i></div>
+            <div><div class="stat-value" id="kpiActive">—</div><div class="stat-label" data-i18n="prof.kpi_active">Sessions actives</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div><div class="stat-value" id="kpiAvgRate">—</div><div class="stat-label" data-i18n="prof.kpi_avg_rate">Taux moyen</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+            <div><div class="stat-value" id="kpiTotalAbsent">—</div><div class="stat-label" data-i18n="prof.kpi_total_absent">Absences totales</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-sm-3">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="Rechercher matière ou classe..." />
+              </div>
+            </div>
+            <div class="col-6 col-sm-2">
+              <input type="date" id="dateFrom" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-sm-2">
+              <input type="date" id="dateTo" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-sm-2">
+              <select id="statusFilter" class="form-select form-select-sm">
+                <option value="" data-i18n="common.all_statuses">Tous les statuts</option>
+                <option value="active" data-i18n="session_status.active">En cours</option>
+                <option value="upcoming" data-i18n="session_status.upcoming">À venir</option>
+                <option value="closed" data-i18n="session_status.ended">Terminée</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-3 d-flex gap-1 justify-content-end align-items-center">
+              <span class="text-muted-sm" id="sessionCount">0 session(s)</span>
+              <button class="btn btn-sm btn-outline-secondary" onclick="resetFilters()"><i class="bi bi-x-lg"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sessions grid -->
+      <div id="sessionsGrid" class="row g-3">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <div class="empty-state">
+                <i class="bi bi-hourglass-split"></i>
+                <p>Chargement des sessions...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Session Details Modal -->
+<div class="modal fade" id="sessionModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalTitle"><i class="bi bi-clipboard2-check-fill me-2 text-primary"></i>Feuille de présence</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-3" id="modalBanner"></div>
+        <div class="row g-2 mb-3" id="modalStats"></div>
+        <!-- Search within modal -->
+        <div class="input-group input-group-sm mb-3">
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" id="modalSearch" class="form-control border-start-0 ps-0"
+            data-i18n-placeholder="prof.search_student" placeholder="Rechercher un étudiant..." />
+          <select id="modalStatusFilter" class="form-select" style="max-width:150px;">
+            <option value="" data-i18n="common.all_statuses">Tous</option>
+            <option value="present" data-i18n="session_details.filter_present">Présent</option>
+            <option value="retard" data-i18n="session_details.filter_late">Retard</option>
+            <option value="absent" data-i18n="session_details.filter_absent">Absent</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th style="width:44px;" data-i18n="table.rank">#</th>
+                <th data-i18n="prof.col_student">Étudiant</th>
+                <th data-i18n="prof.col_status">Statut</th>
+                <th data-i18n="prof.col_scan_time">Heure de scan</th>
+                <th>Justification</th>
+              </tr>
+            </thead>
+            <tbody id="modalTable">
+              <tr><td colspan="5"><div class="empty-state py-3"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="text-muted-sm me-auto" id="modalCount"></span>
+        <button type="button" id="closeSessionBtn" class="btn btn-warning btn-sm"
+          onclick="closeCurrentSession()" style="display:none;">
+          <i class="bi bi-lock-fill me-1"></i>Clôturer la séance
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="common.close">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireProfessorAuth();
+
+  function justFileUrl(justId) {
+    const token = sessionStorage.getItem('admin_token')
+               || sessionStorage.getItem('professor_token')
+               || sessionStorage.getItem('student_token') || '';
+    return `http://localhost:8000/justifications/${justId}/file?token=${encodeURIComponent(token)}`;
+  }
+
+  const profId   = parseInt(sessionStorage.getItem('professor_id'));
+  const profDept = sessionStorage.getItem('professor_department') || '';
+  document.getElementById('sidebarDept').textContent = `Département ${profDept}`;
+
+  let allSessions        = [];
+  let modalAttendance    = [];
+  let modalJustifications = [];
+  let currentSessionId   = null;
+  let currentSessionStatus = null;
+  const detailsModal  = new bootstrap.Modal(document.getElementById('sessionModal'));
+
+  /* ---- Date defaults: last 30 days ---- */
+  const _today = new Date();
+  const _from  = new Date(_today); _from.setDate(_today.getDate() - 30);
+  document.getElementById('dateTo').value   = _today.toISOString().slice(0, 10);
+  document.getElementById('dateFrom').value = _from.toISOString().slice(0, 10);
+
+  function resetFilters() {
+    const t = new Date();
+    const f = new Date(t); f.setDate(t.getDate() - 30);
+    document.getElementById('dateTo').value     = t.toISOString().slice(0, 10);
+    document.getElementById('dateFrom').value   = f.toISOString().slice(0, 10);
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = '';
+    applyFilters();
+  }
+
+  /* ---- Live session panel ---- */
+  async function loadLiveSession() {
+    const infoEl = document.getElementById('liveSessionInfo');
+    const bodyEl = document.getElementById('liveSessionBody');
+    infoEl.textContent = 'Actualisation...';
+
+    const sessData = await apiFetch(`/sessions/instances/current?professor_id=${profId}`);
+    const session  = sessData?.session;
+
+    if (!session) {
+      infoEl.textContent = t('prof.no_live');
+      bodyEl.innerHTML = `<p class="text-center text-muted-sm py-3"><i class="bi bi-calendar-x me-1"></i>${t('prof.no_live')}.</p>`;
+      return;
+    }
+
+    infoEl.textContent = `${session.subject_name} · ${session.class_name} · ${session.start_time}–${session.end_time}`;
+
+    const stuData = await apiFetch(`/professors/${profId}/classes/${session.class_name}/students`);
+    const attData = await apiFetch(`/sessions/instances/${session.id}/attendance`);
+    const students   = stuData?.students  || [];
+    const attendance = attData?.attendance || [];
+    renderLiveClassList(bodyEl, students, attendance);
+  }
+
+  function renderLiveClassList(container, students, attendance) {
+    if (!students.length) {
+      container.innerHTML = `<p class="text-center text-muted-sm py-3">${t('common.no_data')}.</p>`;
+      return;
+    }
+    let present = 0, late = 0;
+    const rows = students.map(s => {
+      const rec = attendance.find(r => r.student_id === s.id);
+      const st  = (rec?.status || '').toLowerCase();
+      if (st === 'present') present++;
+      else if (st === 'retard' || st === 'late') late++;
+      const rowCls = st === 'present' ? 'att-row-present' : (st === 'retard' || st === 'late') ? 'att-row-late' : 'att-row-absent';
+      let badge;
+      if (st === 'present')
+        badge = `<span style="background:#d1fae5;color:#065f46;padding:.12rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;"><i class="bi bi-check-circle-fill me-1"></i>${t('status.present')}</span>`;
+      else if (st === 'retard' || st === 'late')
+        badge = `<span style="background:#fef9c3;color:#92400e;padding:.12rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;"><i class="bi bi-clock-fill me-1"></i>${t('status.late')}</span>`;
+      else
+        badge = `<span style="background:#fee2e2;color:#991b1b;padding:.12rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;"><i class="bi bi-x-circle-fill me-1"></i>${t('status.absent')}</span>`;
+      return `<tr class="${rowCls}">
+        <td><div class="d-flex align-items-center gap-2">
+          <div class="emp-avatar" style="width:32px;height:32px;font-size:.7rem;">${getInitials(s.fullname)}</div>
+          <div>
+            <div style="font-size:.84rem;font-weight:500;">${s.fullname}</div>
+            <div style="font-size:.72rem;color:#64748b;">${s.email || ''}</div>
+          </div>
+        </div></td>
+        <td style="font-size:.78rem;color:#64748b;">${rec ? formatTime(rec.time || '') : '—'}</td>
+        <td>${badge}</td>
+      </tr>`;
+    }).join('');
+    const absent = students.length - present - late;
+    container.innerHTML = `
+      <div class="d-flex gap-3 px-3 py-2" style="background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:.8rem;">
+        <span style="color:#16a34a;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>${present} ${t('attendance.present')}</span>
+        <span style="color:#92400e;font-weight:600;"><i class="bi bi-clock-fill me-1"></i>${late} ${t('attendance.late')}</span>
+        <span style="color:#dc2626;font-weight:600;"><i class="bi bi-x-circle-fill me-1"></i>${absent} ${t('attendance.absent')}</span>
+        <span style="color:#64748b;font-weight:600;">${students.length} ${t('common.student_count')}</span>
+      </div>
+      <div class="table-wrapper">
+        <table class="table table-sm mb-0" style="font-size:.84rem;">
+          <thead><tr><th>${t('prof.col_student')}</th><th>${t('table.time')}</th><th>${t('prof.col_status')}</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }
+
+  /* ---- Load sessions analytics ---- */
+  async function loadSessions() {
+    const data = await apiFetch(`/sessions/professor/${profId}/session-analytics`);
+    allSessions = (data?.analytics || data?.sessions || []).filter(s => s.status !== 'cancelled');
+    updateKPIs();
+    applyFilters();
+  }
+
+  function updateKPIs() {
+    document.getElementById('kpiSessions').textContent   = allSessions.length;
+    document.getElementById('kpiActive').textContent     = allSessions.filter(s => s.status === 'active').length;
+    const closed = allSessions.filter(s => s.status === 'closed');
+    const avgRate = closed.length
+      ? Math.round(closed.reduce((sum, s) => sum + (s.attendance_rate || 0), 0) / closed.length)
+      : 0;
+    document.getElementById('kpiAvgRate').textContent    = `${avgRate}%`;
+    document.getElementById('kpiTotalAbsent').textContent = allSessions.reduce((sum, s) => sum + (s.absent || 0), 0);
+  }
+
+  function applyFilters() {
+    const q      = document.getElementById('searchInput').value.toLowerCase();
+    const df     = document.getElementById('dateFrom').value;
+    const dt     = document.getElementById('dateTo').value;
+    const status = document.getElementById('statusFilter').value;
+
+    const filtered = allSessions.filter(s => {
+      const text = `${s.subject_name} ${s.class_name}`.toLowerCase();
+      const matchQ  = !q      || text.includes(q);
+      const matchDf = !df     || s.session_date >= df;
+      const matchDt = !dt     || s.session_date <= dt;
+      const matchSt = !status || s.status === status;
+      return matchQ && matchDf && matchDt && matchSt;
+    });
+
+    document.getElementById('sessionCount').textContent = `${filtered.length} session(s)`;
+    renderGrid(filtered);
+  }
+
+  function renderGrid(sessions) {
+    const grid = document.getElementById('sessionsGrid');
+    if (!sessions.length) {
+      grid.innerHTML = `<div class="col-12"><div class="card"><div class="card-body">
+        <div class="empty-state"><i class="bi bi-calendar-x"></i><p>${t('prof.no_sessions_found')}</p></div>
+      </div></div></div>`;
+      return;
+    }
+
+    grid.innerHTML = sessions.map(s => {
+      const total   = s.total_students || 0;
+      const present = s.present        || 0;
+      const late    = s.late           || 0;
+      const absent  = s.absent         || 0;
+      const rate    = s.attendance_rate || 0;
+      const rateColor = rate >= 80 ? '#16a34a' : rate >= 60 ? '#d97706' : '#dc2626';
+      const clsBadge  = s.class_name?.startsWith('DAI') ? 'badge-dai' : 'badge-pme';
+
+      const cardClass = s.status === 'active'    ? 'active-now'
+                      : s.status === 'scheduled' ? 'session-upcoming'
+                      : 'session-ended';
+
+      return `
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="card session-card ${cardClass}" style="cursor:pointer;" onclick="openSessionDetails(${s.session_id})">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="d-flex gap-2 flex-wrap">
+                  <span class="${clsBadge}">${s.class_name}</span>
+                  <span class="text-muted-sm">${s.start_time} – ${s.end_time}</span>
+                </div>
+                ${sessionStatusBadge(s.status)}
+              </div>
+              <div class="fw-bold mb-0" style="font-size:.93rem;">${s.subject_name}</div>
+              <div class="text-muted-sm mb-3"><i class="bi bi-calendar3 me-1"></i>${formatDate(s.session_date)}</div>
+
+              <div class="d-flex justify-content-between align-items-end mb-2">
+                <div class="sess-stat"><div class="sess-stat-val text-success">${present}</div><div class="sess-stat-lbl">${t('attendance.present')}</div></div>
+                <div class="sess-stat"><div class="sess-stat-val text-warning">${late}</div><div class="sess-stat-lbl">${t('attendance.late')}</div></div>
+                <div class="sess-stat"><div class="sess-stat-val text-danger">${absent}</div><div class="sess-stat-lbl">${t('attendance.absent')}</div></div>
+                <div class="sess-stat"><div class="sess-stat-val" style="color:${rateColor};">${rate}%</div><div class="sess-stat-lbl">${t('attendance.rate')}</div></div>
+              </div>
+              <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;">
+                <div style="width:${rate}%;height:100%;background:${rateColor};border-radius:3px;transition:width .4s;"></div>
+              </div>
+            </div>
+            <div class="card-footer py-2 px-3 d-flex justify-content-between align-items-center">
+              <small class="text-muted-sm"><i class="bi bi-people-fill me-1"></i>${total} ${t('common.student_count')}</small>
+              <small style="color:var(--primary);font-weight:600;">${t('common.see_details')} <i class="bi bi-arrow-right"></i></small>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  /* ---- Session details modal ---- */
+  async function openSessionDetails(sessionId) {
+    const sess = allSessions.find(s => s.session_id === sessionId);
+    if (!sess) return;
+
+    document.getElementById('modalTitle').innerHTML =
+      `<i class="bi bi-clipboard2-check-fill me-2 text-primary"></i>${sess.class_name} — ${sess.subject_name}`;
+
+    const clsBadge = sess.class_name?.startsWith('DAI') ? 'badge-dai' : 'badge-pme';
+    document.getElementById('modalBanner').innerHTML = `
+      <div class="col-12">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <span class="${clsBadge}">${sess.class_name}</span>
+          ${sessionStatusBadge(sess.status)}
+          <span class="text-muted-sm">${formatDate(sess.session_date)} · ${sess.start_time} – ${sess.end_time}</span>
+        </div>
+      </div>`;
+
+    document.getElementById('modalStats').innerHTML = `
+      <div class="col-3">
+        <div style="background:rgba(16,185,129,.12);border-radius:10px;padding:.6rem;text-align:center;">
+          <div style="font-size:1.4rem;font-weight:800;color:#16a34a;">${sess.present || 0}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);">${t('attendance.present')}</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div style="background:rgba(245,158,11,.12);border-radius:10px;padding:.6rem;text-align:center;">
+          <div style="font-size:1.4rem;font-weight:800;color:#d97706;">${sess.late || 0}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);">${t('attendance.late')}</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div style="background:rgba(239,68,68,.12);border-radius:10px;padding:.6rem;text-align:center;">
+          <div style="font-size:1.4rem;font-weight:800;color:#dc2626;">${sess.absent || 0}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);">${t('attendance.absent')}</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div style="background:var(--bg-2);border-radius:10px;padding:.6rem;text-align:center;">
+          <div style="font-size:1.4rem;font-weight:800;color:var(--primary);">${sess.attendance_rate || 0}%</div>
+          <div style="font-size:.72rem;color:var(--text-muted);">${t('attendance.rate')}</div>
+        </div>
+      </div>`;
+
+    document.getElementById('modalTable').innerHTML =
+      `<tr><td colspan="5"><div class="empty-state py-3"><i class="bi bi-hourglass-split"></i><p>${t('common.loading')}</p></div></td></tr>`;
+    document.getElementById('modalSearch').value   = '';
+    document.getElementById('modalStatusFilter').value = '';
+    modalAttendance     = [];
+    modalJustifications = [];
+    currentSessionId    = sessionId;
+    currentSessionStatus = sess.status;
+
+    const closeBtn = document.getElementById('closeSessionBtn');
+    closeBtn.style.display = sess.status !== 'closed' ? '' : 'none';
+    closeBtn.disabled = false;
+    closeBtn.innerHTML = '<i class="bi bi-lock-fill me-1"></i>Clôturer la séance';
+
+    detailsModal.show();
+
+    const data  = await apiFetch(`/sessions/instances/${sessionId}/full-attendance`);
+    const jData = await apiFetch(`/justifications/session/${sessionId}`);
+    modalAttendance     = data?.attendance || [];
+    modalJustifications = jData?.justifications || [];
+    renderModalTable();
+  }
+
+  function justBadge(st) {
+    if (!st) return '';
+    if (st === 'pending')  return `<span style="background:#fef9c3;color:#a16207;padding:.12rem .45rem;border-radius:999px;font-size:.68rem;font-weight:600;"><i class="bi bi-hourglass me-1"></i>En attente</span>`;
+    if (st === 'approved') return `<span style="background:#f0fdf4;color:#16a34a;padding:.12rem .45rem;border-radius:999px;font-size:.68rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Approuvée</span>`;
+    if (st === 'rejected') return `<span style="background:#fef2f2;color:#dc2626;padding:.12rem .45rem;border-radius:999px;font-size:.68rem;font-weight:600;"><i class="bi bi-x-circle-fill me-1"></i>Refusée</span>`;
+    return '';
+  }
+
+  function renderModalTable() {
+    const q      = document.getElementById('modalSearch').value.toLowerCase();
+    const status = document.getElementById('modalStatusFilter').value.toLowerCase();
+
+    const list = modalAttendance.filter(r => {
+      const name = (r.student_name || '').toLowerCase();
+      const st   = (r.status || '').toLowerCase();
+      return (!q      || name.includes(q))
+          && (!status || st === status || (status === 'retard' && (st === 'retard' || st === 'late')));
+    });
+
+    document.getElementById('modalCount').textContent = `${list.length} ${t('common.student_count')}`;
+    const tbody = document.getElementById('modalTable');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state py-2"><i class="bi bi-person-x-fill"></i><p>${t('attendance.no_student')}</p></div></td></tr>`;
+      return;
+    }
+
+    /* Build a map: student_id → justification */
+    const justMap = {};
+    modalJustifications.forEach(j => { justMap[j.student_id] = j; });
+
+    let idx = 1;
+    tbody.innerHTML = list.map(r => {
+      const st = (r.status || '').toLowerCase();
+      const rowCls = st === 'present' ? 'att-row-present'
+                   : (st === 'retard' || st === 'late') ? 'att-row-late'
+                   : st === 'absent' ? 'att-row-absent' : '';
+
+      const just = justMap[r.student_id];
+      let justCell = '<span class="text-muted-sm" style="font-size:.72rem;">—</span>';
+      if (just) {
+        justCell = justBadge(just.status);
+        if (just.status === 'pending') {
+          justCell += `
+            <div class="btn-group-actions mt-1">
+              <button class="btn btn-xs btn-outline-success"
+                onclick="reviewJust(${just.id},'approved',${r.student_id})" title="Approuver">
+                <i class="bi bi-check-lg"></i>
+              </button>
+              <button class="btn btn-xs btn-outline-danger"
+                onclick="reviewJust(${just.id},'rejected',${r.student_id})" title="Refuser">
+                <i class="bi bi-x-lg"></i>
+              </button>
+              ${just.file_path ? `<a href="${justFileUrl(just.id)}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Voir le fichier"><i class="bi bi-paperclip"></i></a>` : ''}
+            </div>`;
+        } else if (just.file_path) {
+          justCell += ` <a href="${justFileUrl(just.id)}" target="_blank" class="btn btn-xs btn-outline-secondary ms-1" title="Voir le fichier"><i class="bi bi-paperclip"></i></a>`;
+        }
+      }
+
+      return `<tr class="${rowCls}">
+        <td class="text-muted-sm">${idx++}</td>
+        <td><div class="d-flex align-items-center gap-2">
+          <div class="emp-avatar">${getInitials(r.student_name || '')}</div>
+          <span style="font-size:.88rem;font-weight:500;">${r.student_name || '—'}</span>
+        </div></td>
+        <td>${statusBadge(r.status)}</td>
+        <td class="text-muted-sm">${r.time ? formatTime(r.time) : '—'}</td>
+        <td>${justCell}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function reviewJust(justId, status, studentId) {
+    const result = await apiFetch(`/justifications/${justId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, reviewer_id: profId, reviewer_type: 'professor' })
+    });
+    if (result?.justification) {
+      /* Update local map and re-render */
+      const idx = modalJustifications.findIndex(j => j.id === justId);
+      if (idx !== -1) modalJustifications[idx] = result.justification;
+      renderModalTable();
+    }
+  }
+
+  async function closeCurrentSession() {
+    const btn = document.getElementById('closeSessionBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Clôture...';
+    const result = await apiFetch(`/sessions/instances/${currentSessionId}/close`, { method: 'POST' });
+    if (result?.closed || result?.already_closed) {
+      currentSessionStatus = 'closed';
+      btn.style.display = 'none';
+      /* Reload full-attendance to show inserted absent records */
+      const data  = await apiFetch(`/sessions/instances/${currentSessionId}/full-attendance`);
+      const jData = await apiFetch(`/justifications/session/${currentSessionId}`);
+      modalAttendance     = data?.attendance     || [];
+      modalJustifications = jData?.justifications || [];
+      renderModalTable();
+      /* Refresh session list in background */
+      loadSessions();
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-lock-fill me-1"></i>Clôturer la séance';
+    }
+  }
+
+  document.getElementById('modalSearch').addEventListener('input',        renderModalTable);
+  document.getElementById('modalStatusFilter').addEventListener('change', renderModalTable);
+
+  /* ---- Filters ---- */
+  document.getElementById('searchInput').addEventListener('input',  applyFilters);
+  document.getElementById('dateFrom').addEventListener('change',    applyFilters);
+  document.getElementById('dateTo').addEventListener('change',      applyFilters);
+  document.getElementById('statusFilter').addEventListener('change', applyFilters);
+
+  async function loadAll() {
+    await loadLiveSession();
+    await loadSessions();
+  }
+
+  loadAll();
+
+  /* Auto-refresh live session every 30s, session list every 60s */
+  setInterval(loadLiveSession, 30000);
+  setInterval(loadSessions,    60000);
+
+  document.addEventListener('i18n:changed', () => applyFilters());
+</script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reconnaissance — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge"><i class="bi bi-shield-fill me-1"></i>Administration</div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Reconnaissance Faciale</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Navigation</li>
+      <li class="nav-item"><a href="dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="students.html" class="nav-link"><i class="bi bi-people"></i> Étudiants</a></li>
+      <li class="nav-item"><a href="attendance.html" class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="scan.html" class="nav-link"><i class="bi bi-camera"></i> Reconnaissance</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="logout()">
+        <i class="bi bi-box-arrow-left"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">Reconnaissance Faciale</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <div class="row g-3 justify-content-center">
+
+        <!-- ===== Method 1: Camera Scan ===== -->
+        <div class="col-12 col-lg-6">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title"><i class="bi bi-camera-fill me-2 text-primary"></i>Scan via Caméra</span>
+              <span class="badge rounded-pill" style="background:#eff6ff;color:#2563eb;font-size:.7rem;">Automatique</span>
+            </div>
+            <div class="card-body">
+
+              <div class="camera-box mb-3" id="cameraBox">
+                <div id="cameraPlaceholder" style="
+                  background:#0f172a;
+                  width:100%; height:100%;
+                  display:flex; flex-direction:column;
+                  align-items:center; justify-content:center;
+                  color:rgba(255,255,255,0.3); gap:0.75rem;">
+                  <i class="bi bi-camera-video-off" style="font-size:2.5rem;"></i>
+                  <span style="font-size:.78rem;">Caméra inactive</span>
+                </div>
+
+                <video id="videoEl" style="display:none;" autoplay playsinline muted></video>
+
+                <div class="camera-overlay" id="cameraOverlay" style="display:none;">
+                  <div class="face-frame"></div>
+                </div>
+
+                <div class="camera-status" id="camStatus" style="display:none;">En attente...</div>
+              </div>
+
+              <div id="camResult" style="display:none;" class="result-box mb-3"></div>
+
+              <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-primary" id="startCamBtn" onclick="startCamera()">
+                  <i class="bi bi-camera-video me-1"></i> Démarrer caméra
+                </button>
+                <button class="btn btn-success" id="captureCamBtn" onclick="captureAndScan()" style="display:none;">
+                  <i class="bi bi-person-bounding-box me-1"></i> Scanner le visage
+                </button>
+                <button class="btn btn-outline-secondary" id="stopCamBtn" onclick="stopCamera()" style="display:none;">
+                  <i class="bi bi-stop-circle me-1"></i> Arrêter
+                </button>
+              </div>
+
+              <p class="text-muted-sm mt-2 mb-0">
+                <i class="bi bi-info-circle me-1"></i>
+                Démarrez la caméra, positionnez le visage dans le cadre, puis cliquez sur "Scanner".
+              </p>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== Method 2: Upload Image ===== -->
+        <div class="col-12 col-lg-6">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title"><i class="bi bi-upload me-2 text-primary"></i>Scan via Photo</span>
+              <span class="badge rounded-pill" style="background:#f0fdf4;color:#16a34a;font-size:.7rem;">Manuel</span>
+            </div>
+            <div class="card-body">
+
+              <div id="dropZone" style="
+                border: 2px dashed var(--border);
+                border-radius: var(--radius);
+                padding: 2rem 1rem;
+                text-align: center;
+                cursor: pointer;
+                transition: border-color 0.2s, background 0.2s;
+                margin-bottom: 1rem;
+              " onclick="document.getElementById('uploadFile').click()">
+                <i class="bi bi-cloud-upload" style="font-size:2rem;color:#b0b7c3;display:block;margin-bottom:.5rem;"></i>
+                <p style="font-size:.82rem;color:var(--text-muted);margin:0;">
+                  Cliquez pour choisir une photo<br />
+                  <span style="font-size:.72rem;">JPG, PNG — visage visible</span>
+                </p>
+              </div>
+              <input type="file" id="uploadFile" accept="image/*" style="display:none;" onchange="previewImage(event)" />
+
+              <div id="previewBox" style="display:none;margin-bottom:1rem;">
+                <img id="previewImg" src="" alt="Aperçu"
+                  style="width:100%;max-height:200px;object-fit:cover;border-radius:var(--radius);border:1px solid var(--border);" />
+                <p id="previewFileName" class="text-muted-sm mt-1 mb-0"></p>
+              </div>
+
+              <div id="uploadResult" style="display:none;" class="result-box mb-3"></div>
+
+              <button class="btn btn-primary w-100" id="scanUploadBtn" onclick="scanUpload()" disabled>
+                <i class="bi bi-search me-1"></i> Identifier l'étudiant
+              </button>
+
+            </div>
+          </div>
+
+          <!-- Last scan result -->
+          <div class="card mt-3" id="lastScanCard" style="display:none;">
+            <div class="card-header">
+              <span class="card-title">Dernier résultat</span>
+            </div>
+            <div class="card-body">
+              <div class="d-flex align-items-center gap-3">
+                <div class="emp-avatar" id="resultAvatar" style="width:48px;height:48px;font-size:1rem;">?</div>
+                <div>
+                  <div class="fw-semibold" id="resultName" style="font-size:.9rem;">—</div>
+                  <div class="text-muted-sm" id="resultInfo">—</div>
+                </div>
+                <div class="ms-auto" id="resultBadge"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireAuth();
+
+  let stream = null;
+
+  /* ===== Camera Methods ===== */
+
+  async function startCamera() {
+    const placeholder = document.getElementById('cameraPlaceholder');
+    const video       = document.getElementById('videoEl');
+    const overlay     = document.getElementById('cameraOverlay');
+    const status      = document.getElementById('camStatus');
+    const startBtn    = document.getElementById('startCamBtn');
+    const captureBtn  = document.getElementById('captureCamBtn');
+    const stopBtn     = document.getElementById('stopCamBtn');
+    const result      = document.getElementById('camResult');
+
+    result.style.display = 'none';
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      video.srcObject = stream;
+      placeholder.style.display = 'none';
+      video.style.display       = 'block';
+      overlay.style.display     = 'flex';
+      status.style.display      = 'block';
+      status.textContent        = 'Caméra active — positionnez votre visage';
+
+      startBtn.style.display   = 'none';
+      captureBtn.style.display = 'inline-flex';
+      stopBtn.style.display    = 'inline-flex';
+    } catch (err) {
+      showResult(document.getElementById('camResult'), 'error',
+        'Impossible d\'accéder à la caméra. Vérifiez les permissions du navigateur.');
+    }
+  }
+
+  function stopCamera() {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+    const placeholder = document.getElementById('cameraPlaceholder');
+    const video       = document.getElementById('videoEl');
+    const overlay     = document.getElementById('cameraOverlay');
+    const status      = document.getElementById('camStatus');
+
+    video.style.display       = 'none';
+    overlay.style.display     = 'none';
+    status.style.display      = 'none';
+    placeholder.style.display = 'flex';
+
+    document.getElementById('startCamBtn').style.display   = 'inline-flex';
+    document.getElementById('captureCamBtn').style.display = 'none';
+    document.getElementById('stopCamBtn').style.display    = 'none';
+  }
+
+  async function captureAndScan() {
+    const video    = document.getElementById('videoEl');
+    const status   = document.getElementById('camStatus');
+    const captBtn  = document.getElementById('captureCamBtn');
+    const resultEl = document.getElementById('camResult');
+
+    const canvas = document.createElement('canvas');
+    canvas.width  = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+
+    status.textContent  = 'Analyse en cours...';
+    captBtn.disabled    = true;
+    captBtn.innerHTML   = '<span class="spinner-sm me-1"></span> Analyse...';
+    resultEl.style.display = 'none';
+
+    canvas.toBlob(async blob => {
+      const formData = new FormData();
+      formData.append('file', blob, 'capture.jpg');
+
+      try {
+        const res  = await fetch(API + '/scan-face', { method: 'POST', body: formData });
+        const data = await res.json();
+        handleScanResult(data, resultEl);
+      } catch (err) {
+        showResult(resultEl, 'error', 'Erreur de connexion au serveur.');
+      }
+
+      status.textContent = 'Prêt';
+      captBtn.disabled   = false;
+      captBtn.innerHTML  = '<i class="bi bi-person-bounding-box me-1"></i> Scanner le visage';
+    }, 'image/jpeg', 0.9);
+  }
+
+  /* ===== Upload Methods ===== */
+
+  function previewImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('previewImg').src = e.target.result;
+      document.getElementById('previewFileName').textContent = file.name;
+      document.getElementById('previewBox').style.display = 'block';
+      document.getElementById('uploadResult').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+
+    document.getElementById('scanUploadBtn').disabled = false;
+    const zone = document.getElementById('dropZone');
+    zone.style.borderColor = 'var(--primary)';
+    zone.style.background  = 'var(--primary-light)';
+  }
+
+  async function scanUpload() {
+    const fileInput = document.getElementById('uploadFile');
+    const resultEl  = document.getElementById('uploadResult');
+    const btn       = document.getElementById('scanUploadBtn');
+
+    if (!fileInput.files[0]) return;
+
+    btn.disabled  = true;
+    btn.innerHTML = '<span class="spinner-sm me-1"></span> Identification...';
+    resultEl.style.display = 'none';
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    try {
+      const res  = await fetch(API + '/scan-face', { method: 'POST', body: formData });
+      const data = await res.json();
+      handleScanResult(data, resultEl);
+    } catch (err) {
+      showResult(resultEl, 'error', 'Erreur de connexion au serveur.');
+    }
+
+    btn.disabled  = false;
+    btn.innerHTML = '<i class="bi bi-search me-1"></i> Identifier l\'étudiant';
+  }
+
+  /* ===== Result handler ===== */
+
+  async function handleScanResult(data, resultEl) {
+    if (!data) {
+      showResult(resultEl, 'error', 'Aucune réponse du serveur.');
+      return;
+    }
+
+    const msg = data.message || '';
+
+    if (msg === 'Attendance marked') {
+      const stuData = await apiFetch('/students');
+      const stu  = (stuData?.students || []).find(s => s.id === data.student_id);
+      const name = stu ? stu.fullname : `Étudiant #${data.student_id}`;
+
+      showResult(resultEl, 'success',
+        `<strong>${name}</strong> — Présence enregistrée avec succès.`);
+      updateLastScan(name, 'Présent', true);
+
+    } else if (msg === 'Face not recognized') {
+      showResult(resultEl, 'warning', 'Visage non reconnu. L\'étudiant n\'est pas enregistré.');
+      updateLastScan('Inconnu', 'Non reconnu', false);
+
+    } else if (msg === 'No face detected') {
+      showResult(resultEl, 'error', 'Aucun visage détecté dans l\'image. Réessayez.');
+
+    } else if (data.duplicate) {
+      // Already scanned this session
+      apiFetch('/students').then(stuData => {
+        const stu  = (stuData?.students || []).find(s => s.id === data.student_id);
+        const name = stu ? stu.fullname : `Étudiant #${data.student_id}`;
+        showResult(resultEl, 'warning',
+          `<i class="bi bi-shield-check me-1"></i><strong>${name}</strong> — Déjà marqué présent pour cette session.`);
+        updateLastScan(name, 'Déjà présent', false);
+      });
+    } else if (msg === 'You are already marked present for this session.') {
+      showResult(resultEl, 'warning',
+        `<i class="bi bi-shield-check me-1"></i>Cet étudiant est déjà marqué présent pour la session en cours.`);
+    } else if (data.error) {
+      showResult(resultEl, 'error', `Erreur : ${data.error}`);
+
+    } else {
+      showResult(resultEl, 'warning', msg || 'Résultat inconnu.');
+    }
+  }
+
+  function showResult(box, type, html) {
+    const icons = { success: 'bi-check-circle-fill', error: 'bi-x-circle-fill', warning: 'bi-exclamation-triangle-fill' };
+    box.className = `result-box ${type} mb-3`;
+    box.innerHTML = `<i class="bi ${icons[type] || 'bi-info-circle'}"></i><span>${html}</span>`;
+    box.style.display = 'flex';
+  }
+
+  function updateLastScan(name, status, success) {
+    const card   = document.getElementById('lastScanCard');
+    const avatar = document.getElementById('resultAvatar');
+    const nameEl = document.getElementById('resultName');
+    const infoEl = document.getElementById('resultInfo');
+    const badge  = document.getElementById('resultBadge');
+
+    card.style.display = 'block';
+    avatar.textContent = getInitials(name);
+    nameEl.textContent = name;
+    infoEl.textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    badge.innerHTML    = success
+      ? `<span class="badge-present">${status}</span>`
+      : `<span class="badge-absent">${status}</span>`;
+  }
+</script>
+
+</body>
+</html>

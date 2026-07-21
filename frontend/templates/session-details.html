@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Détails de la session — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge"><i class="bi bi-shield-fill me-1"></i>Administration</div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Academic Management</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Navigation</li>
+      <li class="nav-item"><a href="dashboard.html"     class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="students.html"      class="nav-link"><i class="bi bi-people"></i> Étudiants</a></li>
+      <li class="nav-item"><a href="attendance.html"    class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="scan.html"          class="nav-link"><i class="bi bi-camera"></i> Reconnaissance</a></li>
+      <li class="nav-label">Académique</li>
+      <li class="nav-item"><a href="admin-subjects.html"  class="nav-link"><i class="bi bi-book"></i> Matières</a></li>
+      <li class="nav-item"><a href="admin-schedule.html"  class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="admin-sessions.html"  class="nav-link"><i class="bi bi-play-circle"></i> Sessions</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="logout()">
+        <i class="bi bi-box-arrow-left"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" onclick="history.back()">
+          <i class="bi bi-arrow-left me-1"></i><span data-i18n="common.back">Retour</span>
+        </button>
+        <h1 class="page-title" id="pageTitle" data-i18n="session_details.title">Feuille de présence</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <button class="btn btn-sm btn-outline-primary" onclick="loadSession()" id="refreshBtn">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Session info banner -->
+      <div class="card mb-4" id="sessionBanner" style="display:none;">
+        <div class="card-body">
+          <div class="row g-3 align-items-center">
+            <div class="col-12 col-md-8">
+              <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                <span id="bannerClass" class="badge-dai">—</span>
+                <span id="bannerStatus"></span>
+                <span class="text-muted-sm" id="bannerTime">—</span>
+              </div>
+              <h4 class="mb-1" id="bannerSubject">—</h4>
+              <div class="text-muted-sm">
+                <i class="bi bi-person-fill me-1"></i><span id="bannerProf">—</span>
+                &nbsp;&nbsp;
+                <i class="bi bi-calendar3 me-1"></i><span id="bannerDate">—</span>
+              </div>
+            </div>
+            <div class="col-12 col-md-4 text-md-end">
+              <div id="bannerRate" style="font-size:2.5rem;font-weight:900;line-height:1;color:var(--primary);">—</div>
+              <div class="text-muted-sm" data-i18n="session_details.attendance_rate">Taux de présence</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+            <div>
+              <div class="stat-value" id="kpiTotal">—</div>
+              <div class="stat-label" data-i18n="session_details.total_students">Total étudiants</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="kpiPresent">—</div>
+              <div class="stat-label" data-i18n="session_details.present">Présents</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div>
+            <div>
+              <div class="stat-value" id="kpiLate">—</div>
+              <div class="stat-label" data-i18n="session_details.late">En retard</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="kpiAbsent">—</div>
+              <div class="stat-label" data-i18n="session_details.absent">Absents</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search + filter -->
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-sm-5">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 ps-0"
+                  data-i18n-placeholder="session_details.search_student"
+                  placeholder="Rechercher un étudiant..." />
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
+              <select id="statusFilter" class="form-select form-select-sm">
+                <option value="" data-i18n="common.all_statuses">Tous les statuts</option>
+                <option value="present" data-i18n="session_details.filter_present">Présent</option>
+                <option value="retard" data-i18n="session_details.filter_late">En retard</option>
+                <option value="absent" data-i18n="session_details.filter_absent">Absent</option>
+                <option value="not scanned" data-i18n="session_details.filter_not_scanned">Non scanné</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-4 text-sm-end">
+              <span class="text-muted-sm" id="studentCount">0 étudiant(s)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attendance sheet table -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" data-i18n-text="session_details.full_sheet"><i class="bi bi-clipboard2-check-fill me-2 text-primary"></i>Feuille de présence complète</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table mb-0">
+              <thead>
+                <tr>
+                  <th style="width:50px;" data-i18n="table.rank">#</th>
+                  <th data-i18n="session_details.col_student">Étudiant</th>
+                  <th data-i18n="session_details.col_status">Statut</th>
+                  <th data-i18n="session_details.col_scan_time">Heure de scan</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceTable">
+                <tr>
+                  <td colspan="4">
+                    <div class="empty-state">
+                      <i class="bi bi-hourglass-split"></i>
+                      <p>Chargement...</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireAuth();
+
+  const sessionId = parseInt(new URLSearchParams(window.location.search).get('id'));
+  if (!sessionId) { window.location.href = 'attendance.html'; }
+
+  let allAttendance = [];
+
+  /* ---- Load session data ---- */
+  async function loadSession() {
+    const btn = document.getElementById('refreshBtn');
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    btn.disabled  = true;
+
+    const data = await apiFetch(`/sessions/instances/${sessionId}/full-attendance`);
+
+    btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i>';
+    btn.disabled  = false;
+
+    if (!data || !data.session) {
+      document.getElementById('pageTitle').textContent = 'Session introuvable';
+      document.getElementById('sessionsGrid')?.remove();
+      return;
+    }
+
+    const sess  = data.session;
+    const stats = data.stats;
+    allAttendance = data.attendance || [];
+
+    /* ---- Page title ---- */
+    document.title = `${sess.class_name} — ${sess.subject_name} | BTS`;
+    document.getElementById('pageTitle').textContent =
+      `${sess.class_name} — ${sess.subject_name}`;
+
+    /* ---- Banner ---- */
+    const banner = document.getElementById('sessionBanner');
+    banner.style.display = '';
+
+    const clsBadge = sess.class_name?.startsWith('DAI') ? 'badge-dai' : 'badge-pme';
+    document.getElementById('bannerClass').className  = clsBadge;
+    document.getElementById('bannerClass').textContent = sess.class_name;
+    document.getElementById('bannerStatus').innerHTML  = sessionStatusBadge(sess.status);
+    document.getElementById('bannerTime').textContent  = `${sess.start_time} – ${sess.end_time}`;
+    document.getElementById('bannerSubject').textContent = sess.subject_name;
+    document.getElementById('bannerProf').textContent    = sess.professor_name || 'Non assigné';
+    document.getElementById('bannerDate').textContent    = formatDate(sess.session_date);
+
+    const rate = stats.attendance_rate || 0;
+    const rateColor = rate >= 80 ? '#16a34a' : rate >= 60 ? '#d97706' : '#dc2626';
+    document.getElementById('bannerRate').style.color    = rateColor;
+    document.getElementById('bannerRate').textContent    = `${rate}%`;
+
+    /* ---- KPIs ---- */
+    document.getElementById('kpiTotal').textContent   = stats.total   || 0;
+    document.getElementById('kpiPresent').textContent = stats.present || 0;
+    document.getElementById('kpiLate').textContent    = stats.late    || 0;
+    document.getElementById('kpiAbsent').textContent  = stats.absent  || 0;
+
+    applyFilters();
+  }
+
+  /* ---- Filters ---- */
+  function applyFilters() {
+    const q      = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value.toLowerCase();
+
+    const filtered = allAttendance.filter(r => {
+      const name = (r.student_name || '').toLowerCase();
+      const st   = (r.status || '').toLowerCase();
+      return (!q      || name.includes(q))
+          && (!status || st === status || (status === 'retard' && (st === 'late' || st === 'retard')));
+    });
+
+    document.getElementById('studentCount').textContent = `${filtered.length} étudiant(s)`;
+    renderTable(filtered);
+  }
+
+  /* ---- Render attendance table ---- */
+  function renderTable(list) {
+    const tbody = document.getElementById('attendanceTable');
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4">
+        <div class="empty-state">
+          <i class="bi bi-person-x-fill"></i>
+          <p>${t('session_details.no_student')}</p>
+        </div></td></tr>`;
+      return;
+    }
+
+    let idx = 1;
+    tbody.innerHTML = list.map(r => {
+      const initials = getInitials(r.student_name || '');
+      const timeText = r.time ? formatTime(r.time) : '—';
+      const rowClass = (() => {
+        const s = (r.status || '').toLowerCase();
+        if (s === 'present')                   return 'att-row-present';
+        if (s === 'retard' || s === 'late')    return 'att-row-late';
+        if (s === 'absent')                    return 'att-row-absent';
+        return '';
+      })();
+
+      return `<tr class="${rowClass}">
+        <td class="text-muted-sm">${idx++}</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="emp-avatar">${initials}</div>
+            <span style="font-size:.88rem;font-weight:500;">${r.student_name || '—'}</span>
+          </div>
+        </td>
+        <td>${statusBadge(r.status)}</td>
+        <td class="text-muted-sm">${timeText}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('searchInput').addEventListener('input',  applyFilters);
+  document.getElementById('statusFilter').addEventListener('change', applyFilters);
+
+  document.addEventListener('i18n:changed', () => applyFilters());
+
+  loadSession();
+
+  /* Auto-refresh every 30 seconds while session is active */
+  setInterval(() => {
+    loadSession();
+  }, 30000);
+</script>
+
+</body>
+</html>

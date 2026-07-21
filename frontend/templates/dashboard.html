@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tableau de bord — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge"><i class="bi bi-shield-fill me-1"></i>Administration</div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Academic Management</div>
+    </div>
+
+    <ul class="sidebar-nav">
+      <li class="nav-label">Navigation</li>
+      <li class="nav-item">
+        <a href="dashboard.html" class="nav-link">
+          <i class="bi bi-speedometer2"></i> Tableau de bord
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="students.html" class="nav-link">
+          <i class="bi bi-people"></i> Étudiants
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="attendance.html" class="nav-link">
+          <i class="bi bi-calendar-check"></i> Présences
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="scan.html" class="nav-link">
+          <i class="bi bi-camera"></i> Reconnaissance
+        </a>
+      </li>
+      <li class="nav-label">Académique</li>
+      <li class="nav-item"><a href="admin-subjects.html"       class="nav-link"><i class="bi bi-book"></i> Matières</a></li>
+      <li class="nav-item"><a href="admin-schedule.html"       class="nav-link"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="admin-sessions.html"       class="nav-link"><i class="bi bi-play-circle"></i> Sessions</a></li>
+      <li class="nav-item"><a href="admin-justifications.html" class="nav-link"><i class="bi bi-file-earmark-check"></i> Justifications</a></li>
+      <li class="nav-item"><a href="admin-vacations.html"     class="nav-link"><i class="bi bi-umbrella"></i> Vacances</a></li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="logout()">
+        <i class="bi bi-box-arrow-left"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle">
+          <i class="bi bi-list"></i>
+        </button>
+        <h1 class="page-title" data-i18n="dashboard.title">Tableau de bord</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <span class="text-muted-sm d-none d-sm-inline" id="todayDate"></span>
+        <div class="user-badge">
+          <div class="user-avatar"><i class="bi bi-person-fill"></i></div>
+          <span class="d-none d-md-inline" id="userEmail">Admin</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Vacation Banner -->
+      <div id="vacationBanner" class="alert alert-warning align-items-center gap-2 mb-3" style="display:none;border-radius:12px;">
+        <i class="bi bi-umbrella-fill fs-5"></i>
+        <div id="vacationBannerText"></div>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statStudents">—</div>
+              <div class="stat-label" data-i18n="dashboard.total_students">Étudiants total</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statPresent">—</div>
+              <div class="stat-label" data-i18n="dashboard.present_today">Présents aujourd'hui</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statAbsent">—</div>
+              <div class="stat-label" data-i18n="dashboard.absent_today">Absents aujourd'hui</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="stat-card" style="cursor:pointer;" onclick="window.location='students.html'">
+            <div class="stat-icon purple"><i class="bi bi-diagram-3-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statTotal">—</div>
+              <div class="stat-label" data-i18n="dashboard.classes">Classes</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second stats row: sessions + global rate -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-4">
+          <div class="stat-card" style="cursor:pointer;" onclick="window.location='attendance.html'">
+            <div class="stat-icon" style="background:#f0fdf4;color:#16a34a;"><i class="bi bi-play-circle-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statActiveSessions">—</div>
+              <div class="stat-label" data-i18n="dashboard.active_sessions">Sessions actives</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-4">
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div>
+            <div>
+              <div class="stat-value" id="statLate">—</div>
+              <div class="stat-label" data-i18n="dashboard.late_today">En retard aujourd'hui</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-4">
+          <div class="stat-card">
+            <div class="stat-icon purple"><i class="bi bi-graph-up"></i></div>
+            <div>
+              <div class="stat-value" id="statRate">—</div>
+              <div class="stat-label" data-i18n="dashboard.global_rate">Taux global</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live sessions panel (active sessions only) -->
+      <div class="card mb-3" id="liveSessionsCard" style="display:none;">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span class="card-title">
+            <span style="display:inline-block;width:8px;height:8px;background:#16a34a;border-radius:50%;animation:pulse 1.4s infinite;margin-right:6px;"></span>
+            Sessions en cours
+          </span>
+          <span class="text-muted-sm" id="liveSessionsCount"></span>
+        </div>
+        <div class="card-body p-0" id="liveSessionsBody">
+          <div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div>
+        </div>
+      </div>
+      <style>@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}</style>
+
+      <div class="row g-3">
+
+        <!-- Today's sessions list -->
+        <div class="col-12 col-lg-7">
+          <div class="card h-100">
+            <div class="card-header">
+              <span class="card-title" data-i18n-text="dashboard.today_sessions"><i class="bi bi-calendar3-event-fill me-2 text-primary"></i>Sessions du jour</span>
+              <a href="attendance.html" class="btn btn-sm btn-outline-primary" data-i18n="common.see_all">Voir tout</a>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-wrapper">
+                <table class="table mb-0">
+                  <thead>
+                    <tr>
+                      <th data-i18n="table.class">Classe</th>
+                      <th data-i18n="table.subject">Matière</th>
+                      <th data-i18n="table.schedule">Horaire</th>
+                      <th data-i18n="table.status">Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody id="todaySessionsTable">
+                    <tr><td colspan="4"><div class="empty-state py-3"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent scans -->
+        <div class="col-12 col-lg-5">
+          <div class="card h-100">
+            <div class="card-header">
+              <span class="card-title" data-i18n="dashboard.recent_scans">Derniers scans</span>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-wrapper">
+                <table class="table mb-0">
+                  <thead>
+                    <tr>
+                      <th data-i18n="table.student">Étudiant</th>
+                      <th data-i18n="table.time">Heure</th>
+                      <th data-i18n="table.status">Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentTable">
+                    <tr><td colspan="3"><div class="empty-state py-3"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Per-class analytics -->
+      <div class="row g-3 mt-1">
+        <div class="col-12 col-lg-6">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title" data-i18n-text="dashboard.class_stats"><i class="bi bi-diagram-3-fill me-2 text-primary"></i>Statistiques par classe</span>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-wrapper">
+                <table class="table mb-0">
+                  <thead><tr><th data-i18n="table.class">Classe</th><th data-i18n="table.student">Étudiants</th><th data-i18n="attendance.present">Présents</th><th data-i18n="attendance.absent">Absents</th><th data-i18n="table.rate">Taux</th></tr></thead>
+                  <tbody id="classStatsTable">
+                    <tr><td colspan="4"><div class="empty-state py-2"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title" data-i18n-text="dashboard.top_absent"><i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>Étudiants les plus absents</span>
+              <a href="attendance.html" class="btn btn-sm btn-outline-danger" data-i18n="common.see_all">Voir tout</a>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-wrapper">
+                <table class="table mb-0">
+                  <thead><tr><th data-i18n="table.student">Étudiant</th><th data-i18n="table.class">Classe</th><th data-i18n="table.absences">Absences</th></tr></thead>
+                  <tbody id="topAbsentTable">
+                    <tr><td colspan="3"><div class="empty-state py-2"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireAuth();
+
+  let _dashCache = null;
+
+  document.getElementById('userEmail').textContent = sessionStorage.getItem('user') || 'Admin';
+
+  function updateTodayDate() {
+    const loc = (window.i18n?.currentLang === 'ar') ? 'ar-MA' : (window.i18n?.currentLang === 'en') ? 'en-GB' : (window.i18n?.currentLang === 'es') ? 'es-ES' : 'fr-FR';
+    document.getElementById('todayDate').textContent = new Date().toLocaleDateString(loc, { weekday:'long', day:'numeric', month:'long' });
+  }
+  updateTodayDate();
+
+  async function loadDashboard() {
+    const dash = await apiFetch('/analytics/admin-dashboard');
+    if (!dash) return;
+    _dashCache = dash;
+
+    /* KPI row 1 */
+    document.getElementById('statStudents').textContent = dash.total_students    || 0;
+    document.getElementById('statPresent').textContent  = (dash.today_present || 0) + (dash.today_late || 0);
+    document.getElementById('statAbsent').textContent   = dash.today_absent ?? 0;
+    document.getElementById('statTotal').textContent    = dash.total_classes     || 0;
+
+    /* KPI row 2 */
+    document.getElementById('statActiveSessions').textContent = dash.active_sessions || 0;
+    document.getElementById('statLate').textContent           = dash.today_late      || 0;
+    document.getElementById('statRate').textContent           = `${dash.global_rate  || 0}%`;
+
+    /* Today's sessions table */
+    const sessBody = document.getElementById('todaySessionsTable');
+    if (!dash.today_sessions?.length) {
+      sessBody.innerHTML = `<tr><td colspan="4"><div class="empty-state py-2"><i class="bi bi-calendar-x"></i><p>${t('dashboard.no_sessions_today')}</p></div></td></tr>`;
+    } else {
+      sessBody.innerHTML = dash.today_sessions.map(s => {
+        const clsBadge = s.class_name?.startsWith('DAI') ? 'badge-dai' : 'badge-pme';
+        return `<tr style="cursor:pointer;" onclick="window.location='session-details.html?id=${s.session_id}'">
+          <td><span class="${clsBadge}">${s.class_name}</span></td>
+          <td style="font-size:.83rem;font-weight:500;">${s.subject_name}</td>
+          <td class="text-muted-sm">${s.start_time}–${s.end_time}</td>
+          <td>${sessionStatusBadge(s.status)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    /* Recent scans — fetch last 10 attendance records */
+    const attData = await apiFetch('/attendance');
+    const students = [];
+    const stuData  = await apiFetch('/students');
+    const stuList  = stuData?.students || [];
+    const recent   = (attData?.attendance || []).slice(0, 8);
+    const recentBody = document.getElementById('recentTable');
+    if (!recent.length) {
+      recentBody.innerHTML = `<tr><td colspan="3"><div class="empty-state py-2"><i class="bi bi-inbox"></i><p>${t('dashboard.no_scans')}</p></div></td></tr>`;
+    } else {
+      recentBody.innerHTML = recent.map(r => {
+        const stu  = stuList.find(s => s.id === r.student_id);
+        const name = stu ? stu.fullname : `Étudiant #${r.student_id}`;
+        return `<tr>
+          <td><div class="d-flex align-items-center gap-2">
+            <div class="emp-avatar">${getInitials(name)}</div>
+            <span style="font-size:.82rem;">${name}</span>
+          </div></td>
+          <td class="text-muted-sm">${formatTime(r.time)}</td>
+          <td>${statusBadge(r.status)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    buildClassStats(dash.classes || []);
+    buildTopAbsent(dash.top_absent || []);
+  }
+
+  function buildClassStats(classes) {
+    const tbody = document.getElementById('classStatsTable');
+    if (!classes.length) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state py-2"><i class="bi bi-inbox"></i><p>${t('dashboard.no_classes')}</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = classes.map(c => {
+      const total  = c.total_students || 0;
+      const pres   = (c.today_present || 0) + (c.today_late || 0);
+      const absent = c.today_absent ?? 0;
+      const pct    = total ? Math.round(pres / total * 100) : 0;
+      const color  = pct >= 80 ? '#16a34a' : pct >= 60 ? '#d97706' : '#dc2626';
+      const clsBadge = c.class_name?.startsWith('DAI') ? 'badge-dai' : 'badge-pme';
+      return `<tr style="cursor:pointer;" onclick="window.location='students.html?class=${encodeURIComponent(c.class_name)}'">
+        <td><span class="${clsBadge}">${c.class_name}</span></td>
+        <td class="text-muted-sm">${total}</td>
+        <td><span style="color:#16a34a;font-weight:600;">${pres}</span></td>
+        <td><span style="color:#dc2626;font-weight:600;">${absent}</span></td>
+        <td><div style="display:flex;align-items:center;gap:.5rem;">
+          <div style="flex:1;height:6px;background:#e2e8f0;border-radius:3px;">
+            <div style="width:${pct}%;height:100%;background:${color};border-radius:3px;"></div>
+          </div>
+          <span style="font-size:.78rem;font-weight:700;color:${color};min-width:32px;">${pct}%</span>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function buildTopAbsent(topAbsent) {
+    const tbody = document.getElementById('topAbsentTable');
+    if (!topAbsent.length) {
+      tbody.innerHTML = `<tr><td colspan="3"><div class="empty-state py-2"><i class="bi bi-check-circle-fill text-success"></i><p>${t('dashboard.no_absences')}</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = topAbsent.map(s => `<tr>
+      <td><div class="d-flex align-items-center gap-2">
+        <div class="emp-avatar">${getInitials(s.fullname)}</div>
+        <span style="font-size:.82rem;">${s.fullname}</span>
+      </div></td>
+      <td class="text-muted-sm">${s.class_name || '—'}</td>
+      <td><span style="background:#fef2f2;color:#dc2626;padding:.15rem .5rem;border-radius:999px;font-size:.75rem;font-weight:700;">${s.absences}</span></td>
+    </tr>`).join('');
+  }
+
+  document.addEventListener('i18n:changed', () => {
+    updateTodayDate();
+    if (_dashCache) {
+      buildClassStats(_dashCache.classes || []);
+      buildTopAbsent(_dashCache.top_absent || []);
+    }
+  });
+
+  async function loadLiveSessions() {
+    const data = await apiFetch('/sessions/today-overview');
+    const active = (data?.sessions || []).filter(s => s.status === 'active');
+    const card = document.getElementById('liveSessionsCard');
+    const body = document.getElementById('liveSessionsBody');
+    const countEl = document.getElementById('liveSessionsCount');
+
+    if (!active.length) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    countEl.textContent = `${active.length} session(s) active(s)`;
+
+    body.innerHTML = active.map(s => {
+      const total   = s.total_students || 0;
+      const present = (s.present || 0) + (s.late || 0);
+      const absent  = (s.absent || 0) + (s.not_scanned || 0);
+      const rate    = total ? Math.round(present / total * 100) : 0;
+      const color   = rate >= 80 ? '#16a34a' : rate >= 60 ? '#d97706' : '#dc2626';
+      const clsBadge = s.class_name?.startsWith('DAI') ? 'badge-dai' : 'badge-pme';
+      return `
+        <div class="d-flex align-items-center justify-content-between px-3 py-2"
+             style="border-bottom:1px solid #e2e8f0;cursor:pointer;"
+             onclick="window.location='session-details.html?id=${s.session_id}'">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="${clsBadge}">${s.class_name}</span>
+            <span style="font-size:.85rem;font-weight:600;">${s.subject_name}</span>
+            <span class="text-muted-sm">${s.start_time}–${s.end_time}</span>
+          </div>
+          <div class="d-flex gap-3 align-items-center">
+            <span style="color:#16a34a;font-weight:700;font-size:.88rem;"><i class="bi bi-check-circle-fill me-1"></i>${present}</span>
+            <span style="color:#dc2626;font-weight:700;font-size:.88rem;"><i class="bi bi-x-circle-fill me-1"></i>${absent}</span>
+            <div style="display:flex;align-items:center;gap:.4rem;">
+              <div style="width:80px;height:6px;background:#e2e8f0;border-radius:3px;">
+                <div style="width:${rate}%;height:100%;background:${color};border-radius:3px;transition:width .4s;"></div>
+              </div>
+              <span style="font-size:.78rem;font-weight:700;color:${color};">${rate}%</span>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function checkVacation() {
+    const data = await apiFetch('/vacations/current');
+    const vac  = data?.vacation;
+    const banner = document.getElementById('vacationBanner');
+    if (vac) {
+      document.getElementById('vacationBannerText').innerHTML =
+        `<strong>Semaine de vacances :</strong> ${vac.title} (${vac.start_date} → ${vac.end_date}) — création de séances et présences bloquées.`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  loadDashboard();
+  loadLiveSessions();
+  checkVacation();
+
+  /* Refresh dashboard every 60s, live sessions every 30s */
+  setInterval(loadDashboard,     60000);
+  setInterval(loadLiveSessions,  30000);
+</script>
+
+</body>
+</html>

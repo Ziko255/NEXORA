@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Emploi du temps — BTS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+  <style>
+    .timetable { border-collapse: collapse; width: 100%; }
+    .timetable th, .timetable td { border:1px solid var(--border); padding:.45rem .6rem; font-size:.8rem; vertical-align:top; min-width:130px; }
+    .timetable th { background:var(--sidebar-bg); color:var(--sidebar-text); font-weight:700; font-size:.78rem; text-align:center; }
+    .timetable td { background: var(--card-bg); }
+    .time-col { background:var(--bg-2)!important; font-weight:600; color:var(--text-muted); text-align:center; white-space:nowrap; min-width:80px!important; }
+
+    /* ── Slot cards — dark mode (default) ── */
+    /* Other professors' slots — neutral grey */
+    .slot-card { background:linear-gradient(135deg,rgba(148,163,184,.16),rgba(148,163,184,.07)); border-left:3px solid #64748b; border-radius:6px; padding:.35rem .5rem; margin-bottom:4px; }
+    .slot-card .slot-subject { font-weight:700; font-size:.78rem; color:var(--text-muted); }
+    .slot-card .slot-meta { font-size:.7rem; color:var(--text-muted); }
+
+    /* My slots — primary blue */
+    .slot-card.mine { background:linear-gradient(135deg,rgba(37,99,235,.18),rgba(37,99,235,.08)); border-left-color:#3b82f6; }
+    .slot-card.mine .slot-subject { color:#93c5fd; }
+
+    /* Extra / Makeup sessions */
+    .slot-card.extra  { background:linear-gradient(135deg,rgba(217,119,6,.22),rgba(217,119,6,.1)); border-left-color:#f59e0b; }
+    .slot-card.extra .slot-subject { color:#fcd34d; }
+    .slot-card.makeup { background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(139,92,246,.1)); border-left-color:#8b5cf6; }
+    .slot-card.makeup .slot-subject { color:#c4b5fd; }
+
+    .slot-type-badge { display:inline-block;font-size:.6rem;font-weight:700;padding:.1rem .35rem;border-radius:999px;margin-bottom:2px; }
+    .slot-type-badge.slot-type-extra  { background:rgba(217,119,6,.28);  color:#fcd34d; }
+    .slot-type-badge.slot-type-makeup { background:rgba(139,92,246,.28); color:#c4b5fd; }
+
+    /* Session items (today's panel) */
+    .session-item { border-left:3px solid #3b82f6; border-radius:6px; padding:.5rem .75rem; background:rgba(37,99,235,.08); margin-bottom:.5rem; }
+    .session-item.active-session { border-left-color:#16a34a; background:rgba(16,185,129,.1); }
+    .session-item.makeup { border-left-color:#f59e0b; background:rgba(217,119,6,.09); }
+
+    /* Legend dots */
+    .legend-dot-mine  { display:inline-block;width:10px;height:10px;background:#3b82f6;border-radius:2px;margin-right:4px; }
+    .legend-dot-other { display:inline-block;width:10px;height:10px;background:#64748b;border-radius:2px;margin:0 4px 0 12px; }
+
+    /* ── Slot cards — light mode ── */
+    [data-theme="light"] .slot-card { background:linear-gradient(135deg,rgba(120,113,108,.12),rgba(120,113,108,.05)); border-left-color:#a8a29e; }
+    [data-theme="light"] .slot-card .slot-subject { color:#57534e; }
+    [data-theme="light"] .slot-card.mine { background:linear-gradient(135deg,rgba(217,119,6,.13),rgba(217,119,6,.05)); border-left-color:#d97706; }
+    [data-theme="light"] .slot-card.mine .slot-subject { color:#b45309; }
+    [data-theme="light"] .slot-card.extra  { background:linear-gradient(135deg,rgba(180,83,9,.13),rgba(180,83,9,.06)); border-left-color:#b45309; }
+    [data-theme="light"] .slot-card.extra .slot-subject { color:#92400e; }
+    [data-theme="light"] .slot-card.makeup { background:linear-gradient(135deg,rgba(124,58,237,.13),rgba(124,58,237,.05)); border-left-color:#7c3aed; }
+    [data-theme="light"] .slot-card.makeup .slot-subject { color:#6d28d9; }
+    [data-theme="light"] .slot-type-badge.slot-type-extra  { background:rgba(180,83,9,.15);  color:#92400e; }
+    [data-theme="light"] .slot-type-badge.slot-type-makeup { background:rgba(124,58,237,.15); color:#6d28d9; }
+    [data-theme="light"] .session-item { border-left-color:#d97706; background:rgba(217,119,6,.07); }
+    [data-theme="light"] .session-item.active-session { border-left-color:#16a34a; background:rgba(22,163,74,.07); }
+    [data-theme="light"] .session-item.makeup { border-left-color:#b45309; background:rgba(180,83,9,.07); }
+    [data-theme="light"] .legend-dot-mine  { background:#d97706; }
+    [data-theme="light"] .legend-dot-other { background:#a8a29e; }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge" style="background:rgba(29,78,216,.2);border-color:rgba(29,78,216,.4);color:#93c5fd;">
+        <i class="bi bi-person-workspace me-1"></i>Professeur
+      </div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub" id="sidebarDept">Espace Professeur</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Mon espace</li>
+      <li class="nav-item"><a href="professor-dashboard.html"  class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="professor-students.html"   class="nav-link"><i class="bi bi-people"></i> Mes Étudiants</a></li>
+      <li class="nav-item"><a href="professor-attendance.html" class="nav-link"><i class="bi bi-calendar-check"></i> Présences</a></li>
+      <li class="nav-item"><a href="professor-schedule.html"   class="nav-link active"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="professor-profile.html"    class="nav-link"><i class="bi bi-person-circle"></i> Mon Profil</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="professorLogout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">Mon Emploi du temps</h1>
+      </div>
+      <div class="topbar-right d-flex gap-2">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <button class="btn btn-sm btn-primary" onclick="openMakeupModal()">
+          <i class="bi bi-plus-lg me-1"></i> Session de rattrapage
+        </button>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Global error banner -->
+      <div id="globalError" class="result-box error mb-3" style="display:none;"></div>
+
+      <!-- Vacation Banner -->
+      <div id="vacationBanner" class="alert alert-warning align-items-center gap-2 mb-3" style="display:none;border-radius:12px;">
+        <i class="bi bi-umbrella-fill fs-5"></i>
+        <div id="vacationBannerText"></div>
+      </div>
+
+      <!-- Today's sessions -->
+      <div class="card mb-3" id="todayCard">
+        <div class="card-header">
+          <span class="card-title"><i class="bi bi-clock-fill me-2 text-success"></i>Sessions d'aujourd'hui</span>
+          <span class="text-muted-sm" id="todayDateLabel"></span>
+        </div>
+        <div class="card-body" id="todaySessions">
+          <div class="empty-state py-2"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div>
+        </div>
+      </div>
+
+      <!-- Class Tabs -->
+      <div id="classTabsSchedule" class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+        <span class="text-muted-sm me-1">Classe :</span>
+      </div>
+
+      <!-- Weekly timetable -->
+      <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span class="card-title"><i class="bi bi-calendar3-week me-2 text-primary"></i>Grille hebdomadaire — <span id="timetableClassLabel">—</span></span>
+          <small class="text-muted-sm">
+            <span class="legend-dot-mine"></span>Mes cours
+            <span class="legend-dot-other"></span>Autres
+          </small>
+        </div>
+        <div class="card-body p-0" style="overflow-x:auto;">
+          <table class="timetable">
+            <thead>
+              <tr>
+                <th class="time-col">Créneau</th>
+                <th>Lundi</th><th>Mardi</th><th>Mercredi</th><th>Jeudi</th><th>Vendredi</th>
+              </tr>
+            </thead>
+            <tbody id="timetableBody">
+              <tr><td colspan="6"><div class="empty-state py-3"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Upcoming sessions -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Sessions à venir (7 jours)</span>
+          <span class="text-muted-sm" id="upcomingCount">—</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr><th>Date</th><th>Horaire</th><th>Matière</th><th>Classe</th><th>Type</th><th>Statut</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="upcomingTable">
+                <tr><td colspan="6"><div class="empty-state py-3"><i class="bi bi-inbox"></i><p>Aucune session</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Cancel Session Modal -->
+<div class="modal fade" id="profCancelModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-slash-circle me-2 text-warning"></i>Annuler la séance</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted-sm mb-3">Veuillez indiquer la raison de l'annulation. Vous pourrez rétablir la séance par la suite si nécessaire.</p>
+        <div class="mb-3">
+          <label class="form-label">Raison <span class="text-danger">*</span></label>
+          <textarea id="profCancelReason" class="form-control" rows="3" placeholder="Ex: Absence imprévue, problème technique..."></textarea>
+        </div>
+        <div id="profCancelError" class="result-box error mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>
+        <button type="button" class="btn btn-warning btn-sm" id="profCancelBtn" onclick="confirmProfCancel()">
+          <i class="bi bi-slash-circle me-1"></i> Confirmer l'annulation
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Confirmer la suppression</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:.88rem;margin-bottom:.75rem;">Cette action supprimera la session ainsi que toutes les présences et justifications associées.</p>
+        <div id="deleteSessionInfo" style="font-size:.82rem;padding:.6rem .75rem;background:var(--bg-2);border-radius:8px;border:1px solid var(--border);"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn" onclick="executeDelete()">
+          <i class="bi bi-trash me-1"></i>Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Makeup Session Modal -->
+<div class="modal fade" id="makeupModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="makeupModalTitle"><i class="bi bi-plus-circle me-2"></i>Créer une session de rattrapage</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mkEditId" value="" />
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label">Date <span class="text-danger">*</span></label>
+            <input type="date" id="mkDate" class="form-control" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Type</label>
+            <select id="mkType" class="form-select">
+              <option value="makeup">Rattrapage</option>
+              <option value="extra">Séance supplémentaire</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label">Début <span class="text-danger">*</span></label>
+            <select id="mkStart" class="form-select">
+              <option value="08:30">08:30</option><option value="10:30">10:30</option>
+              <option value="14:30">14:30</option><option value="16:30">16:30</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Fin <span class="text-danger">*</span></label>
+            <select id="mkEnd" class="form-select">
+              <option value="10:30">10:30</option><option value="12:30">12:30</option>
+              <option value="16:30">16:30</option><option value="18:30">18:30</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Classe <span class="text-danger">*</span></label>
+          <select id="mkClass" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Matière <span class="text-danger">*</span></label>
+          <select id="mkSubject" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Seuil de retard (minutes)</label>
+          <input type="number" id="mkThreshold" class="form-control" value="10" min="0" max="60" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Notes</label>
+          <textarea id="mkNotes" class="form-control" rows="2" placeholder="Ex: Cours manqué le 15/01..."></textarea>
+        </div>
+        <div id="mkError" class="result-box error mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-primary btn-sm" id="saveMkBtn" onclick="saveMakeup()">
+          <i class="bi bi-plus-circle me-1"></i> Créer la session
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireProfessorAuth();
+
+  const profId   = parseInt(sessionStorage.getItem('professor_id'));
+  const profDept = sessionStorage.getItem('professor_department') || '';
+  const profName = sessionStorage.getItem('professor_name') || 'Professeur';
+  document.getElementById('sidebarDept').textContent = `Département ${profDept}`;
+
+  function getCurrentWeek() {
+    const today = new Date();
+    const mon   = new Date(today);
+    mon.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+    const fri = new Date(mon); fri.setDate(mon.getDate() + 4);
+    return { start: mon.toISOString().slice(0,10), end: fri.toISOString().slice(0,10) };
+  }
+
+  function getWeekDates() { // day_of_week 1=Mon..5=Fri → ISO date this week
+    const { start } = getCurrentWeek();
+    const mon = new Date(start);
+    const d = {};
+    for (let i = 1; i <= 5; i++) {
+      const dt = new Date(mon); dt.setDate(mon.getDate() + i - 1);
+      d[i] = dt.toISOString().slice(0,10);
+    }
+    return d;
+  }
+
+  const DAY_NAMES = {1:'Lundi',2:'Mardi',3:'Mercredi',4:'Jeudi',5:'Vendredi'};
+  const STATUS_LBL = {scheduled:'Planifiée',active:'Active',closed:'Terminée',cancelled:'Annulée'};
+
+  function cancelledBadge(reason) {
+    const tip = reason ? ` title="${reason.replace(/"/g,'&quot;')}"` : '';
+    return `<span${tip} style="background:#fef2f2;color:#dc2626;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;cursor:${reason?'help':'default'};"><i class="bi bi-slash-circle-fill me-1"></i>Annulée${reason?' · '+reason.slice(0,30)+(reason.length>30?'…':''):''}</span>`;
+  }
+
+  let mySlots         = [];
+  let mySubjects      = [];
+  let assignedClasses = [];
+  let activeClassId   = null;
+  let classSlots      = [];
+  let _virtualMap = new Map(); // key: "date|startTime|classId"
+
+  document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+
+  async function loadAll() {
+    // Sequential fetches — shared global cursor is not thread-safe under concurrency
+    const slotData  = await apiFetch(`/sessions/schedule?professor_id=${profId}`);
+    const sesData   = await apiFetch(`/sessions/instances?professor_id=${profId}`);
+    const subData   = await apiFetch(`/sessions/subjects?professor_id=${profId}`);
+    const clsData   = await apiFetch(`/professors/${profId}/classes`);
+
+    mySlots        = slotData?.slots    || [];
+    mySubjects     = subData?.subjects?.length ? subData.subjects : [];
+    assignedClasses = clsData?.classes  || [];
+    const allSessions = sesData?.sessions || [];
+
+    // Fallback 1: derive classes from schedule slots
+    if (!assignedClasses.length && mySlots.length) {
+      const seen = {};
+      mySlots.forEach(s => {
+        if (s.class_id && !seen[s.class_id]) {
+          seen[s.class_id] = true;
+          assignedClasses.push({ id: s.class_id, name: s.class_name, student_count: 0 });
+        }
+      });
+    }
+
+    // Fallback 2: derive classes from session instances
+    if (!assignedClasses.length && allSessions.length) {
+      const seen = {};
+      allSessions.forEach(s => {
+        if (s.class_id && !seen[s.class_id]) {
+          seen[s.class_id] = true;
+          assignedClasses.push({ id: s.class_id, name: s.class_name, student_count: 0 });
+        }
+      });
+    }
+
+    // Fallback 3: load all classes in the professor's department
+    if (!assignedClasses.length && profDept) {
+      const clsData2 = await apiFetch('/sessions/classes-list');
+      const all = clsData2?.classes || [];
+      assignedClasses = all.filter(c =>
+        c.department === profDept || c.name.startsWith(profDept)
+      );
+    }
+
+    // Cache sessions for edit lookups
+    sessionStorage.setItem('_prof_sessions', JSON.stringify(allSessions));
+
+    renderClassTabs();
+    if (assignedClasses.length > 0) {
+      await loadClassTimetable(assignedClasses[0].id, assignedClasses[0].name);
+    } else {
+      renderTimetable([]);
+    }
+    renderToday(allSessions);
+    renderUpcoming(allSessions);
+    populateMakeupDropdowns();
+  }
+
+  function renderClassTabs() {
+    const container = document.getElementById('classTabsSchedule');
+    if (!assignedClasses.length) {
+      container.innerHTML = '<span class="text-muted-sm">Aucune classe assignée</span>';
+      return;
+    }
+    const label = document.createElement('span');
+    label.className = 'text-muted-sm me-1';
+    label.textContent = 'Classe :';
+    container.innerHTML = '';
+    container.appendChild(label);
+    assignedClasses.forEach(cls => {
+      const btn = document.createElement('button');
+      btn.className = `btn btn-sm ${cls.id === activeClassId ? 'btn-primary' : 'btn-outline-secondary'}`;
+      btn.textContent = cls.name;
+      btn.onclick = () => loadClassTimetable(cls.id, cls.name);
+      container.appendChild(btn);
+    });
+  }
+
+  async function loadClassTimetable(classId, className) {
+    activeClassId = classId;
+    document.getElementById('timetableClassLabel').textContent = className;
+    renderClassTabs();
+    document.getElementById('timetableBody').innerHTML =
+      `<tr><td colspan="6"><div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div></td></tr>`;
+    const { start: wStart, end: wEnd } = getCurrentWeek();
+    const data      = await apiFetch(`/sessions/schedule?class_id=${classId}`);
+    // professor_id filter is enforced server-side via JWT; adding it here is redundant but explicit
+    const weekData  = await apiFetch(`/sessions/instances?class_id=${classId}&professor_id=${profId}&date_from=${wStart}&date_to=${wEnd}`);
+    classSlots      = data?.slots || [];
+    const extraInst = (weekData?.sessions || []).filter(s => s.session_type && s.session_type !== 'regular');
+    renderTimetable(classSlots, extraInst);
+  }
+
+  function renderTimetable(slots, extraSessions = []) {
+    const weekDates  = getWeekDates();   // {1:'2025-…', 2:'2025-…', …}
+    const timeRanges = [
+      {start:'08:30',end:'10:30'},{start:'10:30',end:'12:30'},
+      {start:'14:30',end:'16:30'},{start:'16:30',end:'18:30'},
+    ];
+    const tbody = document.getElementById('timetableBody');
+    if (!slots.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state py-3"><i class="bi bi-calendar-x"></i><p>Aucun créneau défini pour cette classe.<br>Contactez l'administration.</p></div></td></tr>`;
+      return;
+    }
+    const mySlotIds = new Set(mySlots.map(s => s.id));
+    tbody.innerHTML = timeRanges.map(tr => {
+      const cells = [1,2,3,4,5].map(day => {
+        const daySlots = slots.filter(s => s.day_of_week === day && s.start_time === tr.start);
+        const cards = daySlots.map(s => {
+          const isMine = mySlotIds.has(s.id) || s.professor_id === profId;
+          return `<div class="slot-card${isMine ? ' mine' : ''}">
+            <div class="slot-subject">${s.subject_name}</div>
+            <div class="slot-meta">${s.professor_name || '—'}${s.room ? ' · ' + s.room : ''}</div>
+          </div>`;
+        }).join('');
+        // Extra / makeup sessions for this cell
+        const dayDate  = weekDates[day];
+        const extCards = extraSessions
+          .filter(e => e.session_date === dayDate && e.start_time === tr.start)
+          .map(e => {
+            const cls   = e.session_type === 'makeup' ? 'makeup' : 'extra';
+            const label = e.session_type === 'makeup' ? 'Rattrapage' : 'Extra';
+            return `<div class="slot-card ${cls}">
+              <div><span class="slot-type-badge slot-type-${cls}">${label}</span></div>
+              <div class="slot-subject">${e.subject_name}</div>
+              <div class="slot-meta">${e.professor_name||'—'}${e.notes?' · '+e.notes:''}</div>
+            </div>`;
+          }).join('');
+        return `<td>${cards || ''}${extCards}</td>`;
+      }).join('');
+      return `<tr><td class="time-col">${tr.start}<br><span style="font-size:.68rem;">→ ${tr.end}</span></td>${cells}</tr>`;
+    }).join('');
+  }
+
+  function renderToday(sessions) {
+    const today  = new Date().toISOString().slice(0,10);
+    const jsDow  = new Date().getDay(); // 1=Mon..5=Fri
+    let todaySessions = sessions.filter(s => s.session_date === today);
+
+    // Fallback: derive from professor's own schedule_slots only (not classSlots which include other profs)
+    if (!todaySessions.length && jsDow >= 1 && jsDow <= 5) {
+      const allForToday = mySlots.filter(s => s.day_of_week === jsDow);
+      todaySessions = allForToday.map(s => ({
+        ...s,
+        session_date:  today,
+        session_type:  'regular',
+        status:        'scheduled',
+      }));
+    }
+    const container = document.getElementById('todaySessions');
+    if (!todaySessions.length) {
+      container.innerHTML = `<p class="text-muted-sm mb-0">Aucune session prévue aujourd'hui.</p>`;
+      return;
+    }
+    container.innerHTML = todaySessions.map(s => {
+      const now = new Date();
+      const [sh,sm] = s.start_time.split(':').map(Number);
+      const [eh,em] = s.end_time.split(':').map(Number);
+      const isActive = now.getHours()*60+now.getMinutes() >= sh*60+sm &&
+                       now.getHours()*60+now.getMinutes() <  eh*60+em;
+      const cls = isActive ? 'active-session' : (s.session_type === 'makeup' ? 'makeup' : '');
+      return `<div class="session-item ${cls}">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <span style="font-weight:700;font-size:.88rem;">${s.subject_name}</span>
+            <span class="text-muted-sm ms-2">${s.class_name}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            ${isActive?'<span style="background:#dcfce7;color:#16a34a;padding:.15rem .55rem;border-radius:999px;font-size:.7rem;font-weight:700;"><i class="bi bi-circle-fill me-1" style="font-size:.5rem;"></i>EN COURS</span>':''}
+            <span class="text-muted-sm">${s.start_time} → ${s.end_time}</span>
+          </div>
+        </div>
+        ${s.notes?`<div class="text-muted-sm mt-1" style="font-size:.75rem;">${s.notes}</div>`:''}
+      </div>`;
+    }).join('');
+  }
+
+  function renderUpcoming(sessions) {
+    const today  = new Date().toISOString().slice(0,10);
+    const future = new Date(); future.setDate(future.getDate()+7);
+    const futureStr = future.toISOString().slice(0,10);
+
+    // Real session instances within the 7-day window
+    const instUpcoming = sessions.filter(s => s.session_date >= today && s.session_date <= futureStr);
+
+    // Generate virtual sessions from the professor's schedule slots for days with no real instance
+    const virtualSessions = [];
+    for (let d = 0; d <= 7; d++) {
+      const dt = new Date(); dt.setDate(dt.getDate() + d);
+      const jsDow = dt.getDay(); // 0=Sun, 6=Sat
+      if (jsDow === 0 || jsDow === 6) continue;
+      const dateStr = dt.toISOString().slice(0,10);
+      mySlots.forEach(slot => {
+        if (slot.day_of_week !== jsDow) return;
+        const hasInstance = instUpcoming.some(s =>
+          s.session_date === dateStr &&
+          s.start_time  === slot.start_time &&
+          s.class_id    === slot.class_id
+        );
+        if (!hasInstance) {
+          virtualSessions.push({
+            id:           null,
+            session_date: dateStr,
+            start_time:   slot.start_time,
+            end_time:     slot.end_time,
+            subject_name: slot.subject_name,
+            subject_id:   slot.subject_id,
+            class_name:   slot.class_name,
+            class_id:     slot.class_id,
+            session_type: 'regular',
+            status:       'scheduled',
+            _virtual:     true,
+          });
+        }
+      });
+    }
+
+    _virtualMap = new Map();
+    virtualSessions.forEach(s => {
+      _virtualMap.set(`${s.session_date}|${s.start_time}|${s.class_id}`, s);
+    });
+
+    const upcoming = [...instUpcoming, ...virtualSessions]
+      .sort((a,b) => a.session_date.localeCompare(b.session_date) || a.start_time.localeCompare(b.start_time));
+
+    document.getElementById('upcomingCount').textContent = `${upcoming.length} session(s)`;
+    const tbody = document.getElementById('upcomingTable');
+    if (!upcoming.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state py-3"><i class="bi bi-inbox"></i><p>Aucune session prévue dans les 7 prochains jours</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = upcoming.map(s => {
+      const typeBadge = s.session_type === 'makeup'
+        ? `<span class="slot-type-badge slot-type-makeup">Rattrapage</span>`
+        : s.session_type === 'extra'
+        ? `<span class="slot-type-badge slot-type-extra">Extra</span>`
+        : `<span style="padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;background:rgba(120,113,108,.14);color:var(--text-muted);">Régulière</span>`;
+      const canEdit = s.session_type && s.session_type !== 'regular';
+
+      const st         = (s.status || '').toLowerCase();
+      const isCancelled  = st === 'cancelled';
+      const isCancelable = !isCancelled && st !== 'closed';
+      const statusCell   = isCancelled
+        ? cancelledBadge(s.cancellation_reason)
+        : sessionStatusBadge(s.status);
+
+      const btnStyle = 'font-size:.75rem;white-space:nowrap;';
+      let actions;
+      if (isCancelled) {
+        actions = `<button class="btn btn-sm btn-outline-success" style="${btnStyle}" onclick="restoreSession(${s.id})"><i class="bi bi-arrow-counterclockwise me-1"></i>Rétablir</button>`;
+      } else if (s._virtual) {
+        const vKey = `${s.session_date}|${s.start_time}|${s.class_id}`;
+        actions = `<button class="btn btn-sm btn-outline-warning" style="${btnStyle}" onclick="openCancelVirtual('${vKey}')"><i class="bi bi-slash-circle me-1"></i>Annuler</button>`;
+      } else if (canEdit) {
+        actions = `<div class="d-flex flex-wrap gap-1">
+          <button class="btn btn-sm btn-outline-primary" style="${btnStyle}" onclick="openEditMakeup(${s.id})"><i class="bi bi-pencil-fill me-1"></i>Modifier</button>
+          ${isCancelable ? `<button class="btn btn-sm btn-outline-warning" style="${btnStyle}" onclick="openCancelModal(${s.id})"><i class="bi bi-slash-circle me-1"></i>Annuler</button>` : ''}
+          <button class="btn btn-sm btn-outline-danger" style="${btnStyle}" onclick="deleteMakeupSession(${s.id})"><i class="bi bi-trash3-fill me-1"></i>Supprimer</button>
+        </div>`;
+      } else {
+        actions = isCancelable
+          ? `<button class="btn btn-sm btn-outline-warning" style="${btnStyle}" onclick="openCancelModal(${s.id})"><i class="bi bi-slash-circle me-1"></i>Annuler</button>`
+          : `<span class="text-muted-sm" style="font-size:.75rem;">—</span>`;
+      }
+      return `<tr>
+        <td style="font-size:.85rem;font-weight:600;">${formatDate(s.session_date)}</td>
+        <td class="text-muted-sm">${s.start_time} → ${s.end_time}</td>
+        <td style="font-size:.85rem;font-weight:500;">${s.subject_name}</td>
+        <td style="font-size:.82rem;font-weight:600;">${s.class_name}</td>
+        <td>${typeBadge}</td>
+        <td>${statusCell}</td>
+        <td>${actions}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function openEditMakeup(sessionId) {
+    const allSess = JSON.parse(sessionStorage.getItem('_prof_sessions') || '[]');
+    const s = allSess.find(x => x.id === sessionId);
+    if (!s) return;
+    document.getElementById('makeupModalTitle').innerHTML = '<i class="bi bi-pencil me-2"></i>Modifier la session';
+    document.getElementById('mkEditId').value      = sessionId;
+    document.getElementById('mkDate').value        = s.session_date;
+    document.getElementById('mkType').value        = s.session_type;
+    document.getElementById('mkStart').value       = s.start_time;
+    document.getElementById('mkEnd').value         = s.end_time;
+    document.getElementById('mkClass').value       = s.class_id;
+    document.getElementById('mkSubject').value     = s.subject_id;
+    document.getElementById('mkThreshold').value   = s.late_threshold_minutes || 10;
+    document.getElementById('mkNotes').value       = s.notes || '';
+    document.getElementById('mkError').style.display = 'none';
+    document.getElementById('saveMkBtn').innerHTML = '<i class="bi bi-check-lg me-1"></i> Enregistrer';
+    new bootstrap.Modal(document.getElementById('makeupModal')).show();
+  }
+
+  // ── DELETE WITH CONFIRMATION MODAL ──────────────────────────
+  let _pendingDeleteId = null;
+
+  function showGlobalError(msg) {
+    const el = document.getElementById('globalError');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 6000);
+  }
+
+  function deleteMakeupSession(sessionId) {
+    const allSess = JSON.parse(sessionStorage.getItem('_prof_sessions') || '[]');
+    const s = allSess.find(x => x.id === sessionId);
+    _pendingDeleteId = sessionId;
+    document.getElementById('deleteSessionInfo').innerHTML = s
+      ? `<strong>${s.subject_name}</strong> — ${s.class_name}<br><span class="text-muted-sm">${formatDate(s.session_date)} · ${s.start_time} → ${s.end_time}</span>`
+      : `Session #${sessionId}`;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+  }
+
+  async function executeDelete() {
+    if (!_pendingDeleteId) return;
+    const btn = document.getElementById('confirmDeleteBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Suppression...';
+
+    const data = await apiFetch(`/sessions/instances/${_pendingDeleteId}`, { method: 'DELETE' });
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-trash me-1"></i>Supprimer';
+    bootstrap.Modal.getInstance(document.getElementById('deleteModal'))?.hide();
+    _pendingDeleteId = null;
+
+    if (data?.message) {
+      await loadAll();
+    } else {
+      showGlobalError(data?.detail || 'Erreur lors de la suppression.');
+    }
+  }
+
+  async function populateMakeupDropdowns() {
+    // ── Classe dropdown — use assignedClasses already loaded in loadAll ──
+    let classes = assignedClasses.length ? assignedClasses : [];
+    if (!classes.length) {
+      // last-resort: fetch by dept
+      const clsData = await apiFetch('/sessions/classes-list');
+      const all = clsData?.classes || [];
+      classes = all.filter(c => c.name.startsWith(profDept));
+    }
+
+    const mkClass = document.getElementById('mkClass');
+    mkClass.innerHTML = '<option value="">-- Sélectionner --</option>';
+    classes.forEach(c => mkClass.innerHTML += `<option value="${c.id}">${c.name}</option>`);
+
+    // ── Matière dropdown ──────────────────────────────────────
+    if (!mySubjects.length) {
+      const subData = await apiFetch(`/sessions/subjects?professor_id=${profId}`);
+      mySubjects = subData?.subjects || [];
+    }
+
+    const mkSub = document.getElementById('mkSubject');
+    mkSub.innerHTML = '<option value="">-- Sélectionner --</option>';
+    mySubjects.forEach(s => mkSub.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+    if (mySubjects.length === 1) mkSub.value = String(mySubjects[0].id);
+  }
+
+  function openMakeupModal() {
+    document.getElementById('makeupModalTitle').innerHTML = '<i class="bi bi-plus-circle me-2"></i>Créer une session de rattrapage';
+    document.getElementById('mkEditId').value    = '';
+    document.getElementById('mkDate').value      = new Date().toISOString().slice(0,10);
+    document.getElementById('mkType').value      = 'makeup';
+    document.getElementById('mkStart').value     = '08:30';
+    document.getElementById('mkEnd').value       = '10:30';
+    document.getElementById('mkClass').value     = '';
+    document.getElementById('mkSubject').value   = '';
+    document.getElementById('mkThreshold').value = '10';
+    document.getElementById('mkNotes').value     = '';
+    document.getElementById('mkError').style.display = 'none';
+    document.getElementById('saveMkBtn').innerHTML = '<i class="bi bi-plus-circle me-1"></i> Créer la session';
+    new bootstrap.Modal(document.getElementById('makeupModal')).show();
+  }
+
+  async function saveMakeup() {
+    const classId   = parseInt(document.getElementById('mkClass').value);
+    const subjectId = parseInt(document.getElementById('mkSubject').value);
+    if (!classId || !subjectId) {
+      const el = document.getElementById('mkError');
+      el.textContent = 'Classe et matière sont obligatoires.';
+      el.style.display = 'block';
+      return;
+    }
+    const editId = document.getElementById('mkEditId').value;
+    const token  = sessionStorage.getItem('professor_token');
+    const payload = {
+      session_date:           document.getElementById('mkDate').value,
+      start_time:             document.getElementById('mkStart').value,
+      end_time:               document.getElementById('mkEnd').value,
+      class_id:               classId,
+      subject_id:             subjectId,
+      session_type:           document.getElementById('mkType').value,
+      late_threshold_minutes: parseInt(document.getElementById('mkThreshold').value) || 10,
+      notes:                  document.getElementById('mkNotes').value.trim() || null,
+    };
+    const btn = document.getElementById('saveMkBtn');
+    btn.disabled = true; btn.textContent = editId ? 'Enregistrement...' : 'Création...';
+
+    const url    = editId ? `/sessions/instances/${editId}` : '/sessions/instances';
+    const method = editId ? 'PUT' : 'POST';
+
+    const data = await apiFetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+    btn.disabled = false;
+    btn.innerHTML = editId
+      ? '<i class="bi bi-check-lg me-1"></i> Enregistrer'
+      : '<i class="bi bi-plus-circle me-1"></i> Créer la session';
+    if (data?.session) {
+      bootstrap.Modal.getInstance(document.getElementById('makeupModal'))?.hide();
+      await loadAll();
+    } else {
+      const el = document.getElementById('mkError');
+      // data?.detail contains the French conflict message from the backend
+      el.textContent = data?.detail || 'Erreur lors de l\'enregistrement.';
+      el.style.display = 'block';
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  // ── Restore cancelled session ──────────────────────────────
+  async function restoreSession(id) {
+    const token = sessionStorage.getItem('professor_token');
+    const data  = await apiFetch(`/sessions/instances/${id}/restore`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+    });
+    if (data?.message) {
+      await loadAll();
+    } else {
+      showGlobalError(data?.detail || 'Erreur lors du rétablissement.');
+    }
+  }
+
+  // ── Cancel virtual session ──
+  // Virtual sessions don't have a DB instance yet. We trigger auto-generation
+  // by doing a date-ranged GET (which calls _ensure_instances_for_range on the
+  // backend), then locate the generated instance and open the cancel modal.
+  async function openCancelVirtual(key) {
+    const s = _virtualMap.get(key);
+    if (!s) return;
+
+    const d = s.session_date;
+    const data = await apiFetch(
+      `/sessions/instances?professor_id=${profId}&date_from=${d}&date_to=${d}`
+    );
+    const instances = data?.sessions || [];
+
+    const match = instances.find(i =>
+      i.session_date === d &&
+      i.start_time   === s.start_time &&
+      i.class_id     === s.class_id &&
+      (i.status || '').toLowerCase() !== 'cancelled'
+    );
+
+    if (!match) {
+      showGlobalError('Impossible de trouver la séance. Veuillez réessayer.');
+      return;
+    }
+
+    openCancelModal(match.id);
+  }
+
+  // ── Cancel session ──────────────────────────────────────────
+  let _pendingCancelId = null;
+
+  function openCancelModal(id) {
+    _pendingCancelId = id;
+    document.getElementById('profCancelReason').value = '';
+    document.getElementById('profCancelError').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('profCancelModal')).show();
+  }
+
+  async function confirmProfCancel() {
+    if (!_pendingCancelId) return;
+    const reason = document.getElementById('profCancelReason').value.trim();
+    if (!reason) {
+      const el = document.getElementById('profCancelError');
+      el.textContent = 'La raison est obligatoire.'; el.style.display = 'block'; return;
+    }
+    const btn = document.getElementById('profCancelBtn');
+    btn.disabled = true; btn.textContent = 'Annulation...';
+    const token = sessionStorage.getItem('professor_token');
+    const data = await apiFetch(`/sessions/instances/${_pendingCancelId}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ reason }),
+    });
+    btn.disabled = false; btn.innerHTML = '<i class="bi bi-slash-circle me-1"></i> Confirmer';
+    if (data?.message) {
+      bootstrap.Modal.getInstance(document.getElementById('profCancelModal'))?.hide();
+      _pendingCancelId = null;
+      await loadAll();
+    } else {
+      const el = document.getElementById('profCancelError');
+      el.textContent = data?.detail || 'Erreur lors de l\'annulation.'; el.style.display = 'block';
+    }
+  }
+
+  // ── Vacation check ───────────────────────────────────────────
+  async function checkVacation() {
+    const data = await apiFetch('/vacations/current');
+    const vac  = data?.vacation;
+    const banner = document.getElementById('vacationBanner');
+    if (vac) {
+      document.getElementById('vacationBannerText').innerHTML =
+        `<strong>Semaine de vacances :</strong> ${vac.title} (${vac.start_date} → ${vac.end_date}).`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  loadAll();
+  checkVacation();
+
+  // Auto-refresh every 30 seconds to pick up sessions added by admin
+  setInterval(() => loadAll(), 30000);
+</script>
+</body>
+</html>

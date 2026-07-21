@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emploi du temps & Séances — NEXORA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="../static/css/style.css" />
+  <script>document.documentElement.setAttribute('data-theme',localStorage.getItem('nexora_theme')||'dark');</script>
+  <style>
+    .timetable { border-collapse: collapse; width: 100%; }
+    .timetable th, .timetable td { border:1px solid var(--border); padding:.45rem .6rem; font-size:.8rem; vertical-align:top; min-width:130px; }
+    .timetable th { background:var(--sidebar-bg); color:var(--sidebar-text); font-weight:700; font-size:.78rem; text-align:center; }
+    .timetable td { background: var(--card-bg); }
+    .time-col { background:var(--bg-2)!important; font-weight:600; color:var(--text-muted); text-align:center; white-space:nowrap; min-width:80px!important; }
+
+    /* ── Slot cards — dark mode (default) ── */
+    .slot-card { background:linear-gradient(135deg,rgba(37,99,235,.18),rgba(37,99,235,.08)); border-left:3px solid #3b82f6; border-radius:6px; padding:.35rem .5rem; margin-bottom:4px; }
+    .slot-card .slot-subject { font-weight:700; font-size:.78rem; color:#93c5fd; }
+    .slot-card .slot-meta { font-size:.7rem; color:var(--text-muted); }
+    .slot-card.extra  { background:linear-gradient(135deg,rgba(217,119,6,.22),rgba(217,119,6,.1)); border-left-color:#f59e0b; }
+    .slot-card.extra .slot-subject { color:#fcd34d; }
+    .slot-card.makeup { background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(139,92,246,.1)); border-left-color:#8b5cf6; }
+    .slot-card.makeup .slot-subject { color:#c4b5fd; }
+    .slot-type-badge  { display:inline-block;font-size:.6rem;font-weight:700;padding:.1rem .35rem;border-radius:999px;margin-bottom:2px; }
+    .slot-type-badge.slot-type-extra  { background:rgba(217,119,6,.28);  color:#fcd34d; }
+    .slot-type-badge.slot-type-makeup { background:rgba(139,92,246,.28); color:#c4b5fd; }
+
+    /* Today column highlight */
+    .today-header { background:rgba(217,119,6,.2) !important; color:#fcd34d !important; }
+    .today-cell   { background:rgba(217,119,6,.06) !important; }
+
+    /* ── Slot cards — light mode ── */
+    [data-theme="light"] .slot-card { background:linear-gradient(135deg,rgba(217,119,6,.13),rgba(217,119,6,.05)); border-left-color:#d97706; }
+    [data-theme="light"] .slot-card .slot-subject { color:#b45309; }
+    [data-theme="light"] .slot-card.extra  { background:linear-gradient(135deg,rgba(180,83,9,.13),rgba(180,83,9,.06)); border-left-color:#b45309; }
+    [data-theme="light"] .slot-card.extra .slot-subject { color:#92400e; }
+    [data-theme="light"] .slot-card.makeup { background:linear-gradient(135deg,rgba(124,58,237,.13),rgba(124,58,237,.05)); border-left-color:#7c3aed; }
+    [data-theme="light"] .slot-card.makeup .slot-subject { color:#6d28d9; }
+    [data-theme="light"] .slot-type-badge.slot-type-extra  { background:rgba(180,83,9,.15);  color:#92400e; }
+    [data-theme="light"] .slot-type-badge.slot-type-makeup { background:rgba(124,58,237,.15); color:#6d28d9; }
+    [data-theme="light"] .today-header { background:rgba(217,119,6,.15) !important; color:#b45309 !important; }
+    [data-theme="light"] .today-cell   { background:rgba(217,119,6,.07) !important; }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <div class="brand-badge" style="background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.4);color:#6ee7b7;">
+        <i class="bi bi-person-badge-fill me-1"></i>Étudiant
+      </div>
+      <div class="brand-name">NEXORA</div>
+      <div class="brand-sub">Espace Étudiant</div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-label">Mon espace</li>
+      <li class="nav-item"><a href="student-dashboard.html" class="nav-link"><i class="bi bi-speedometer2"></i> Tableau de bord</a></li>
+      <li class="nav-item"><a href="student-subjects.html"  class="nav-link"><i class="bi bi-book"></i> Mes Matières</a></li>
+      <li class="nav-item"><a href="student-schedule.html"  class="nav-link active"><i class="bi bi-calendar3-week"></i> Emploi du temps</a></li>
+      <li class="nav-item"><a href="student-profile.html"   class="nav-link"><i class="bi bi-person-circle"></i> Mon profil</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="nav-link" onclick="studentLogout()"><i class="bi bi-box-arrow-left"></i> Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">Emploi du temps & Séances</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Passer en mode clair"><i class="bi bi-sun-fill"></i></button>
+        <span class="text-muted-sm d-none d-sm-inline" id="studentNameLabel"></span>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Stats — session-based (retard counts as present) -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-calendar-check-fill"></i></div>
+            <div><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total séances</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+            <div><div class="stat-value" id="statPresent">—</div><div class="stat-label">Présences</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="bi bi-clock-fill"></i></div>
+            <div><div class="stat-value" id="statLate">—</div><div class="stat-label">Retards</div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="bi bi-x-octagon-fill"></i></div>
+            <div><div class="stat-value" id="statAbsent">—</div><div class="stat-label">Absences</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timetable -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <span class="card-title"><i class="bi bi-calendar3-week me-2 text-primary"></i>Mon Emploi du Temps — <span id="classLabel">—</span></span>
+          <span class="text-muted-sm" id="todayLabel"></span>
+        </div>
+        <div class="card-body p-0" style="overflow-x:auto;">
+          <table class="timetable">
+            <thead>
+              <tr>
+                <th class="time-col">Créneau</th>
+                <th id="thLun">Lundi</th>
+                <th id="thMar">Mardi</th>
+                <th id="thMer">Mercredi</th>
+                <th id="thJeu">Jeudi</th>
+                <th id="thVen">Vendredi</th>
+              </tr>
+            </thead>
+            <tbody id="timetableBody">
+              <tr><td colspan="6"><div class="empty-state py-3"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Session History -->
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <span class="card-title"><i class="bi bi-list-check me-2 text-success"></i>Historique de mes séances</span>
+          <div class="d-flex gap-2 align-items-center flex-wrap">
+            <!-- Week navigation -->
+            <div class="d-flex align-items-center gap-1">
+              <button class="btn btn-sm btn-outline-secondary" onclick="changeWeek(-1)"><i class="bi bi-chevron-left"></i></button>
+              <span id="weekLabel" style="font-size:.8rem;font-weight:600;min-width:160px;text-align:center;">—</span>
+              <button class="btn btn-sm btn-outline-secondary" onclick="changeWeek(1)"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <button class="btn btn-sm btn-outline-primary" onclick="goToCurrentWeek()"><i class="bi bi-calendar-check me-1"></i>Cette semaine</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="showAll()"><i class="bi bi-list me-1"></i>Tout voir</button>
+            <!-- Status filter -->
+            <select id="statusFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderSessions()">
+              <option value="">Tous les statuts</option>
+              <option value="present">Présents</option>
+              <option value="retard">Retards</option>
+              <option value="absent">Absences</option>
+            </select>
+            <span class="text-muted-sm" id="recordCount">—</span>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Horaire</th>
+                  <th>Matière</th>
+                  <th>Statut</th>
+                  <th>Justification</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTable">
+                <tr><td colspan="6"><div class="empty-state"><i class="bi bi-hourglass-split"></i><p>Chargement...</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Justification Modal -->
+<div class="modal fade" id="justModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Soumettre une justification</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3 p-3" style="background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+          <div class="d-flex gap-4 flex-wrap">
+            <div>
+              <div class="text-muted-sm" style="font-size:.72rem;margin-bottom:2px;">DATE</div>
+              <div style="font-size:.9rem;font-weight:600;" id="justDate">—</div>
+            </div>
+            <div>
+              <div class="text-muted-sm" style="font-size:.72rem;margin-bottom:2px;">MATIÈRE</div>
+              <div style="font-size:.9rem;font-weight:600;" id="justSubject">—</div>
+            </div>
+            <div>
+              <div class="text-muted-sm" style="font-size:.72rem;margin-bottom:2px;">STATUT</div>
+              <div id="justStatus">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Motif de justification <span class="text-danger">*</span></label>
+          <textarea id="justReason" class="form-control" rows="3"
+            placeholder="Expliquez la raison de votre absence ou retard (maladie, rendez-vous médical, urgence familiale…)"></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Pièce justificative <span class="text-muted-sm">(optionnel)</span></label>
+          <input type="file" id="justFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="previewJustFile(this)" />
+          <small class="text-muted-sm">Certificat médical, justificatif administratif — PDF ou image • max 10 Mo</small>
+        </div>
+        <div id="justFilePreview" style="display:none;" class="mb-2"></div>
+        <div id="justError"   class="result-box error   mt-2" style="display:none;"></div>
+        <div id="justSuccess" class="result-box success mt-2" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-primary btn-sm" id="justSubmitBtn" onclick="submitJustification()">
+          <i class="bi bi-send me-1"></i> Envoyer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../static/js/i18n.js"></script>
+<script src="../static/js/app.js"></script>
+<script>
+  requireStudentAuth();
+
+  const studentId   = parseInt(sessionStorage.getItem('student_id'));
+  const studentName = sessionStorage.getItem('student_name') || 'Étudiant';
+  document.getElementById('studentNameLabel').textContent = studentName;
+
+  const todayDow = (() => { const d = new Date().getDay(); return d === 0 ? 7 : d; })();
+  document.getElementById('todayLabel').textContent =
+    new Date().toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
+
+  const colMap = {1:'thLun',2:'thMar',3:'thMer',4:'thJeu',5:'thVen'};
+  if (colMap[todayDow]) {
+    document.getElementById(colMap[todayDow]).classList.add('today-header');
+  }
+
+  /* ── Week helpers ── */
+  let weekOffset = 0;  // 0 = current week; -1 = last week; etc.
+  let showAllMode = false;
+
+  function getWeekRange(offset = 0) {
+    const today = new Date();
+    const mon   = new Date(today);
+    mon.setDate(today.getDate() - ((today.getDay() + 6) % 7) + offset * 7);
+    const fri = new Date(mon); fri.setDate(mon.getDate() + 4);
+    return { start: mon.toISOString().slice(0,10), end: fri.toISOString().slice(0,10), mon };
+  }
+  function getWeekDates(offset = 0) {
+    const { mon } = getWeekRange(offset);
+    const d = {};
+    for (let i=1;i<=5;i++){const dt=new Date(mon);dt.setDate(mon.getDate()+i-1);d[i]=dt.toISOString().slice(0,10);}
+    return d;
+  }
+  function fmtWeekLabel(offset) {
+    const { start, end } = getWeekRange(offset);
+    const fmt = d => new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    return `${fmt(start)} – ${fmt(end)}`;
+  }
+  function changeWeek(delta) {
+    showAllMode = false;
+    weekOffset += delta;
+    renderSessions();
+  }
+  function goToCurrentWeek() {
+    showAllMode = false; weekOffset = 0;
+    renderSessions();
+  }
+  function showAll() {
+    showAllMode = true; renderSessions();
+  }
+
+  /* ── Helpers ── */
+  function fmtDate(d) { if(!d) return '—'; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
+  function fmtTime(t) { return t ? t.slice(0,5) : '—'; }
+
+  const justBadge = status => {
+    if (!status)              return '';
+    if (status==='pending')   return `<span style="background:#fef9c3;color:#a16207;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;"><i class="bi bi-hourglass me-1"></i>En attente</span>`;
+    if (status==='approved')  return `<span style="background:#f0fdf4;color:#16a34a;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Approuvée</span>`;
+    if (status==='rejected')  return `<span style="background:#fef2f2;color:#dc2626;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:600;"><i class="bi bi-x-circle-fill me-1"></i>Refusée</span>`;
+    return `<span>${status}</span>`;
+  };
+
+  function attBadge(st) {
+    switch((st||'').toLowerCase()) {
+      case 'present': return `<span style="background:#f0fdf4;color:#16a34a;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Présent</span>`;
+      case 'retard':
+      case 'late':    return `<span style="background:#fffbeb;color:#d97706;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-clock-fill me-1"></i>Retard</span>`;
+      default:        return `<span style="background:#fef2f2;color:#dc2626;padding:.2rem .6rem;border-radius:999px;font-size:.72rem;font-weight:600;"><i class="bi bi-x-circle-fill me-1"></i>Absent</span>`;
+    }
+  }
+
+  let allSessions = [];
+  let pendingAttId = null;
+
+  /* ── Render session history table ── */
+  function renderSessions() {
+    const { start, end } = getWeekRange(weekOffset);
+    document.getElementById('weekLabel').textContent = showAllMode ? 'Toutes les séances' : fmtWeekLabel(weekOffset);
+
+    const statusFilter = document.getElementById('statusFilter').value;
+
+    let list = allSessions.filter(s => {
+      const matchStatus = !statusFilter || s.status === statusFilter;
+      const matchWeek   = showAllMode || (s.date >= start && s.date <= end);
+      return matchStatus && matchWeek;
+    });
+
+    document.getElementById('recordCount').textContent = `${list.length} séance(s)`;
+    const tbody = document.getElementById('recordsTable');
+
+    if (!list.length) {
+      const msg = showAllMode ? 'Aucune séance enregistrée' : `Aucune séance pour la semaine du ${fmtDate(start)}`;
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i><p>${msg}</p></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(s => {
+      const stLow = (s.status || '').toLowerCase();
+      const canJustify = (stLow === 'absent' || stLow === 'retard' || stLow === 'late')
+                         && !s.justification_id && s.att_id;
+
+      const justCol = s.justification_id
+        ? justBadge(s.justification_status)
+        : '<span class="text-muted-sm">—</span>';
+
+      const actionCol = canJustify
+        ? `<button class="btn btn-sm btn-outline-primary"
+             onclick="openJustModal(${s.att_id}, '${s.date}', '${s.subject_name}', '${s.status}')">
+             <i class="bi bi-file-earmark-plus me-1"></i>Justifier
+           </button>`
+        : '';
+
+      return `<tr>
+        <td style="font-size:.85rem;font-weight:600;">${fmtDate(s.date)}</td>
+        <td class="text-muted-sm">${fmtTime(s.start_time)} – ${fmtTime(s.end_time)}</td>
+        <td>
+          <div style="font-size:.82rem;font-weight:500;">${s.subject_name}</div>
+          <div style="font-size:.7rem;color:#64748b;">${s.professor_name || ''}</div>
+        </td>
+        <td>${attBadge(s.status)}</td>
+        <td>${justCol}</td>
+        <td>${actionCol}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  /* ── Main load ── */
+  async function loadAll() {
+    const summaryData = await apiFetch(`/students/${studentId}/summary`);
+    let classId   = summaryData?.student?.class_id   || parseInt(sessionStorage.getItem('student_class_id')) || null;
+    const className   = summaryData?.student?.class_name || '—';
+    if (classId) sessionStorage.setItem('student_class_id', classId);
+
+    /* Session-based stats (retard counts as present in Présences card) */
+    const sessionData = await apiFetch(`/students/${studentId}/session-stats`);
+    const stats = sessionData?.stats || {};
+    allSessions = (sessionData?.sessions || []).sort((a,b) => b.date.localeCompare(a.date));
+
+    document.getElementById('classLabel').textContent  = className;
+    document.getElementById('statTotal').textContent   = stats.total ?? '—';
+    document.getElementById('statPresent').textContent = (stats.present || 0) + (stats.late || 0); // retard = présent
+    document.getElementById('statLate').textContent    = stats.late   ?? '—';
+    document.getElementById('statAbsent').textContent  = stats.absent ?? '—';
+
+    /* Timetable */
+    if (classId) {
+      const { start: wStart, end: wEnd } = getWeekRange(0);
+      const slotData  = await apiFetch(`/sessions/schedule?class_id=${classId}`);
+      const weekData  = await apiFetch(`/sessions/instances?class_id=${classId}&date_from=${wStart}&date_to=${wEnd}`);
+      const extraInst = (weekData?.sessions || []).filter(s => s.session_type && s.session_type !== 'regular');
+      renderTimetable(slotData?.slots || [], extraInst);
+    } else {
+      document.getElementById('timetableBody').innerHTML =
+        `<tr><td colspan="6"><div class="empty-state py-3"><i class="bi bi-calendar-x"></i><p>Classe non assignée.</p></div></td></tr>`;
+    }
+
+    renderSessions();
+  }
+
+  function renderTimetable(slots, extraSessions = []) {
+    const weekDates = getWeekDates(0);
+    const timeRanges = [
+      {start:'08:30',end:'10:30'},
+      {start:'10:30',end:'12:30'},
+      {start:'14:30',end:'16:30'},
+      {start:'16:30',end:'18:30'},
+    ];
+    const tbody = document.getElementById('timetableBody');
+    if (!slots.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state py-3"><i class="bi bi-calendar-x"></i><p>Aucun créneau défini.<br>Contactez l'administration.</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = timeRanges.map(tr => {
+      const cells = [1,2,3,4,5].map(day => {
+        const daySlots = slots.filter(s => s.day_of_week === day && s.start_time === tr.start);
+        const isToday  = day === todayDow;
+        const cards = daySlots.map(s =>
+          `<div class="slot-card">
+            <div class="slot-subject">${s.subject_name}</div>
+            <div class="slot-meta">${s.professor_name||'—'}${s.room?' · <i class="bi bi-geo-alt"></i> '+s.room:''}</div>
+          </div>`
+        ).join('');
+        const dayDate  = weekDates[day];
+        const extCards = extraSessions
+          .filter(e => e.session_date === dayDate && e.start_time === tr.start)
+          .map(e => {
+            const cls   = e.session_type === 'makeup' ? 'makeup' : 'extra';
+            const label = e.session_type === 'makeup' ? 'Rattrapage' : 'Extra';
+            return `<div class="slot-card ${cls}">
+              <div><span class="slot-type-badge slot-type-${cls}">${label}</span></div>
+              <div class="slot-subject">${e.subject_name}</div>
+              <div class="slot-meta">${e.professor_name||'—'}</div>
+            </div>`;
+          }).join('');
+        return `<td${isToday?' class="today-cell"':''}>${cards||''}${extCards}</td>`;
+      }).join('');
+      return `<tr><td class="time-col">${tr.start}<br><span style="font-size:.68rem;">→ ${tr.end}</span></td>${cells}</tr>`;
+    }).join('');
+  }
+
+  /* ── Justification ── */
+  function previewJustFile(input) {
+    const errEl = document.getElementById('justError');
+    const preEl = document.getElementById('justFilePreview');
+    errEl.style.display = 'none';
+    preEl.style.display = 'none';
+    preEl.innerHTML = '';
+    if (!input.files.length) return;
+    const file = input.files[0];
+    const ext  = file.name.split('.').pop().toLowerCase();
+    if (!['pdf','jpg','jpeg','png','webp'].includes(ext)) {
+      errEl.textContent = 'Format non autorisé. Utilisez PDF, JPG, PNG ou WEBP.';
+      errEl.style.display = 'block'; input.value = ''; return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      errEl.textContent = 'Fichier trop volumineux (max 10 Mo).';
+      errEl.style.display = 'block'; input.value = ''; return;
+    }
+    if (['jpg','jpeg','png','webp'].includes(ext)) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        preEl.innerHTML = `<img src="${e.target.result}" style="max-height:140px;max-width:100%;border-radius:6px;border:1px solid #e2e8f0;" />`;
+        preEl.style.display = '';
+      };
+      reader.readAsDataURL(file);
+    } else {
+      preEl.innerHTML = `<span class="text-muted-sm"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>${file.name}</span>`;
+      preEl.style.display = '';
+    }
+  }
+
+  function openJustModal(attendanceId, date, subject, status) {
+    pendingAttId = attendanceId;
+    document.getElementById('justDate').textContent    = fmtDate(date);
+    document.getElementById('justSubject').textContent = subject;
+    document.getElementById('justStatus').innerHTML    = attBadge(status);
+    document.getElementById('justReason').value        = '';
+    document.getElementById('justFile').value          = '';
+    document.getElementById('justFilePreview').style.display = 'none';
+    document.getElementById('justFilePreview').innerHTML     = '';
+    document.getElementById('justError').style.display   = 'none';
+    document.getElementById('justSuccess').style.display = 'none';
+    document.getElementById('justSubmitBtn').style.display = '';
+    new bootstrap.Modal(document.getElementById('justModal')).show();
+  }
+
+  async function submitJustification() {
+    const reason = document.getElementById('justReason').value.trim();
+    const file   = document.getElementById('justFile').files[0] || null;
+    const errEl  = document.getElementById('justError');
+    const sucEl  = document.getElementById('justSuccess');
+    errEl.style.display = 'none'; sucEl.style.display = 'none';
+
+    if (!reason) {
+      errEl.textContent = 'Le motif de justification est obligatoire.';
+      errEl.style.display = 'block'; return;
+    }
+
+    const btn = document.getElementById('justSubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Envoi...';
+
+    const fd = new FormData();
+    fd.append('student_id',    studentId);
+    fd.append('attendance_id', pendingAttId);
+    fd.append('reason',        reason);
+    if (file) fd.append('file', file);
+
+    const result = await apiFetch('/justifications', { method: 'POST', body: fd });
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send me-1"></i> Envoyer';
+
+    if (result?.justification) {
+      sucEl.textContent   = 'Justification envoyée ! Elle sera examinée par votre professeur.';
+      sucEl.style.display = 'block';
+      btn.style.display   = 'none';
+      setTimeout(async () => {
+        bootstrap.Modal.getInstance(document.getElementById('justModal'))?.hide();
+        btn.style.display = '';
+        const sessionData = await apiFetch(`/students/${studentId}/session-stats`);
+        allSessions = (sessionData?.sessions || []).sort((a,b) => b.date.localeCompare(a.date));
+        renderSessions();
+      }, 1800);
+    } else {
+      errEl.textContent   = result?.detail || 'Erreur lors de l\'envoi.';
+      errEl.style.display = 'block';
+    }
+  }
+
+  loadAll();
+</script>
+</body>
+</html>
